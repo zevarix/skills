@@ -1,0 +1,25 @@
+# Zevarix Skills
+
+Installable workflows for coding agents.
+
+## Next Workflow
+
+Use `next` to resume an agreed development task. The workflow guides the agent through making progress, verifying the result, and reporting what remains within the authority you have granted.
+
+Run this from your project directory to install it for Codex.
+
+```sh
+npx skills add zevarix/skills --skill next-workflow --agent codex --copy
+```
+
+Tell your agent, “Use Next Workflow for this project.” Agree on a task and what a good result looks like. For example, ask it to fix an export bug, then say `next` when you want it to resume. The agent checks the current state, works on the fix, runs the relevant checks, and reports the outcome or the decision it needs from you.
+
+[Read the Next Workflow skill](skills/next-workflow/SKILL.md).
+
+## Contributing
+
+When a skill needs executable tooling, start with Rust. Discuss any other language before adding it.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,37 @@
+---
+name: next-workflow
+description: Use when a user adopts the Next workflow, or says next or continue to resume an agreed software-development task.
+---
+
+# Next Workflow
+
+Treat **Next** as a request to execute the next useful part of agreed work now. The user controls the pace: one request starts one work turn, without scheduling future runs.
+
+## Each work turn
+
+1. **Resume the objective.** Inspect current source, relevant instructions and the affected working state. Reuse settled decisions, approved designs and plans. Keep discovery proportional to the task.
+2. **Complete useful work.** Continue existing unfinished work through a substantive, coherent result. Use appropriate engineering skills, including Superpowers when available. Continue while useful authorized work remains feasible in this turn.
+3. **Verify and integrate.** Test changed behavior, review the diff, run relevant broader checks and read back consequential remote results. Apply implementation and merge authority already granted for this project. Authority comes from the current user and owning project; this skill grants none.
+4. **Report the result.** Briefly state what changed, what actually passed, what remains and the next concrete action. Distinguish local checks from CI, author review from independent review, and technical completion from outstanding human acceptance. Include revisions or links when useful.
+
+## Final status
+
+End each work-turn report with **exactly one** visual status line:
+
+| Line | Use when |
+| --- | --- |
+| 🟢 **NEXT — [concrete next action]** | Authorized work remains. |
+| 🟡 **BLOCKED — [missing prerequisite and resolver]** | No further useful authorized work can proceed. |
+| ✅ **DONE — [completed scope]** | The agreed scope is complete and verified. |
+
+Example: **🟢 NEXT — Connect the saved-session picker and test reopening a mix.**
+
+A blocked part does not stop independent authorized work. Complete that work before reporting a blocker. A completed commit alone does not complete the agreed scope.
+
+## Boundaries
+
+- Keep workflow machinery outside the product: add no writer locks, ownership lanes, governance files, execution diaries, coordination services, automation or contributor requirements. Protect concurrent work through ordinary inspection and isolated Git work; preserve actual owner rules.
+- Treat this skill and Superpowers as optional development aids. Product code, tests, setup instructions and useful contributor-facing designs belong in the application.
+- Reconcile an uncertain submission at its owning target before retrying. Report unavailable tools or unrun checks truthfully.
+- Continue through existing authorization without routine permission requests. Seek a decision only for a real unresolved choice or authority boundary, such as unapproved spending, credentials, destructive action, deployment or public release.
+- Follow the user's latest intent. A request for status or an explanation of the next step authorizes a response, not implementation. Loading this skill alone does not start work or install tools.
