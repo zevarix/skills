@@ -16,6 +16,16 @@ Tell your agent, “Use Next Workflow for this project.” Agree on a task and w
 
 [Read the Next Workflow skill](skills/next-workflow/SKILL.md).
 
+## Dependency Maintenance Engineering
+
+Review a Dependabot queue or process updates within your project's existing permissions. The skill checks resolved versions, relevant CI jobs, and any authorized rollout.
+
+```sh
+npx skills add zevarix/skills --skill dependency-maintenance-engineering --agent codex --copy
+```
+
+Try asking, “Review our Dependabot queue.” See the [workflow and references](skills/dependency-maintenance-engineering/SKILL.md).
+
 ## Contributing
 
 When a skill needs executable tooling, start with Rust. Discuss any other language before adding it.
