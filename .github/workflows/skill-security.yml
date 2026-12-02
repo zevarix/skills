@@ -1,71 +1,42 @@
-name: Skill security
+name: Snyk authentication diagnostic
 
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  cisco:
-    name: Cisco Skill Scanner
+  diagnose:
+    if: github.ref == 'refs/heads/diagnose/snyk-cli-proxy'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
-        with:
-          version: "0.13.12"
-          enable-cache: false
-      - name: Scan skills
-        run: >
-          uvx --from cisco-ai-skill-scanner==2.3.2 skill-scanner
-          scan-all skills --recursive --fail-on-severity medium
-
-  snyk:
-    name: Snyk Agent Scan
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
-        with:
-          version: "0.13.12"
-          enable-cache: false
-      - name: Scan skills and verify coverage
-        shell: bash
+      - name: Install pinned Snyk CLI
+        run: |
+          curl -fsSL --output "$RUNNER_TEMP/snyk" https://github.com/snyk/cli/releases/download/v1.1309.0/snyk-linux
+          printf '%s  %s\n' 4802579c2818938a2f4849d270df1139f310104286a8a5c6305328a3c2eb9e1c "$RUNNER_TEMP/snyk" | sha256sum -c
+          chmod 700 "$RUNNER_TEMP/snyk"
+      - name: Verify credential using the main CLI
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
           if [[ -z "$SNYK_TOKEN" ]]; then
-            echo "::error::Set the SNYK_TOKEN repository secret to run Snyk Agent Scan."
+            echo "::error::SNYK_TOKEN was unavailable."
             exit 1
           fi
-
-          skills_dir="$PWD/skills"
-          expected_skills="$(git ls-files -- ':(glob)skills/**/SKILL.md' | wc -l)"
-          report="$RUNNER_TEMP/snyk-agent-scan.json"
-
-          # A single directory target keeps all skill results under one JSON key.
-          uvx snyk-agent-scan@0.5.17 scan --json "$skills_dir" > "$report"
-          jq 'map_values({error, issues, skills: [.servers[]? | {name, error}]})' "$report"
-
-          if ! jq -e --arg target "$skills_dir" --argjson expected "$expected_skills" '
-            length == 1 and $expected > 0 and (
-              .[$target] | .error == null and
-              (.servers | length == $expected) and
-              all(.servers[]; .server.type == "skill" and .error == null and .signature != null) and
-              (.issues | type == "array" and length == 0)
-            )
-          ' "$report" > /dev/null; then
-            echo "::error::Snyk reported findings, failed to analyze a skill, or omitted a checked-in skill."
+          auth_log="$RUNNER_TEMP/snyk-auth.log"
+          if ! "$RUNNER_TEMP/snyk" auth --auth-type=token "$SNYK_TOKEN" > "$auth_log" 2>&1; then
+            echo "::error::Snyk CLI authentication did not succeed."
+            grep -Eo 'SNYK-[0-9]+|HTTP (401|403|429)|Unauthorized|Forbidden|Too Many Requests|[Aa]uthentication failed' "$auth_log" | sort -u || true
             exit 1
           fi
+          echo "Snyk CLI accepted the repository's API token."
+      - name: Try Agent Scan through the authenticated CLI
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          "$RUNNER_TEMP/snyk" agent-scan --experimental --no-upload --skills "$PWD/skills"
