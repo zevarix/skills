@@ -36,6 +36,16 @@ npx skills add zevarix/skills --skill session-continuity --agent codex --copy
 
 Try asking, “Use Session Continuity to hand off this unfinished task.” In the fresh session, point the agent to the task or handoff and ask it to continue. [Read the Session Continuity skill](skills/session-continuity/SKILL.md).
 
+## Change Self-Review
+
+Review your own patch before you open a pull request, merge, or deliver a change. The skill checks the full candidate against the request and verifies evidence for the behavior that changed.
+
+```sh
+npx skills add zevarix/skills --skill change-self-review --agent codex --copy
+```
+
+Try asking, “Use Change Self-Review on this branch before I submit it.” [Read the Change Self-Review skill](skills/change-self-review/SKILL.md).
+
 ## Contributing
 
 When a skill needs executable tooling, start with Rust. Discuss any other language before adding it.
