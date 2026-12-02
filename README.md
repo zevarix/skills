@@ -34,7 +34,7 @@ Save the minimum handoff for unfinished work, then recover it in a fresh session
 npx skills add zevarix/skills --skill session-continuity --agent codex --copy
 ```
 
-Try asking, “Use Session Continuity to hand off this unfinished task.” In the fresh session, point the agent to the task or handoff and ask it to continue. [Read the Session Continuity skill](skills/session-continuity/SKILL.md).
+Try asking, “Use Session Continuity to hand off this unfinished task.” In the fresh session, provide the handoff or point the agent to its local checkpoint and ask it to continue. [Read the Session Continuity skill](skills/session-continuity/SKILL.md).
 
 ## Change Self-Review
 
