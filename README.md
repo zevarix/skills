@@ -26,6 +26,16 @@ npx skills add zevarix/skills --skill dependency-maintenance-engineering --agent
 
 Try asking, “Review our Dependabot queue.” See the [workflow and references](skills/dependency-maintenance-engineering/SKILL.md).
 
+## Session Continuity
+
+Save the minimum handoff for unfinished work, then recover it in a fresh session. Use it when a conversation is about to end, important changes exist only in a worktree, or an operation may have completed before its result was confirmed.
+
+```sh
+npx skills add zevarix/skills --skill session-continuity --agent codex --copy
+```
+
+Try asking, “Use Session Continuity to hand off this unfinished task.” In the fresh session, point the agent to the task or handoff and ask it to continue. [Read the Session Continuity skill](skills/session-continuity/SKILL.md).
+
 ## Contributing
 
 When a skill needs executable tooling, start with Rust. Discuss any other language before adding it.
