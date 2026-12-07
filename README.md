@@ -65,6 +65,16 @@ npx skills add zevarix/skills --skill reflection-workflow --agent codex --copy
 
 Try asking, “Reflect on the completed milestone.” [Read the skill](skills/reflection-workflow/SKILL.md).
 
+## Performance and Optimization
+
+Measure slow or resource-heavy software, find the limiting work, and verify improvements on a representative workload.
+
+```sh
+npx skills add zevarix/skills --skill performance-optimization --agent codex --copy
+```
+
+Try asking, “Use Performance and Optimization to investigate why this operation slows down as the workload grows.” [Read the skill](skills/performance-optimization/SKILL.md).
+
 ## Dependency Maintenance Engineering
 
 Review a Dependabot queue or process updates within your project's existing permissions. The skill checks resolved versions, relevant CI jobs, and any authorized rollout.
