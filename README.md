@@ -105,6 +105,20 @@ npx skills add zevarix/skills --skill change-self-review --agent codex --copy
 
 Try asking, “Use Change Self-Review on this branch before I submit it.” [Read the Change Self-Review skill](skills/change-self-review/SKILL.md).
 
+## Technical Instructor
+
+Learn technical subjects through adaptive explanations, practical assignments,
+instructional code review, diagnostics, and independent practice exams. Keep
+personal curriculum and learning evidence in your own training project.
+
+```sh
+npx skills add zevarix/skills --skill technical-instructor --agent codex --copy
+```
+
+Try asking, “Use Technical Instructor to review my test-writing exercise and
+help me improve it.” Direct explanations and worked examples remain available
+on request. [Read the skill](skills/technical-instructor/SKILL.md).
+
 ## Install the collection
 
 Install all skills into a project with:
