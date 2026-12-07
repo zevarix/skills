@@ -4,6 +4,8 @@ Installable workflows for coding agents.
 
 [![skills.sh](https://skills.sh/b/zevarix/skills)](https://skills.sh/zevarix/skills)
 [![Cisco Skill Scanner CI](https://github.com/zevarix/skills/actions/workflows/skill-security.yml/badge.svg?branch=main&event=push)](https://github.com/zevarix/skills/actions/workflows/skill-security.yml)
+[![NVIDIA Static Scan](https://github.com/zevarix/skills/actions/workflows/nvidia-static-scan.yml/badge.svg?branch=main&event=push)](https://github.com/zevarix/skills/actions/workflows/nvidia-static-scan.yml)
+[![Skill Validation](https://github.com/zevarix/skills/actions/workflows/skill-validation.yml/badge.svg?branch=main&event=push)](https://github.com/zevarix/skills/actions/workflows/skill-validation.yml)
 
 ## Product development workflows
 
@@ -103,10 +105,18 @@ npx skills add zevarix/skills --skill '*' --agent codex --copy
 
 Browse the collection on [skills.sh](https://skills.sh/zevarix/skills). For ChatGPT surfaces that support standalone skills, download a skill directory with its supporting files and upload it through the Skills page.
 
-## Security scans
+## CI checks
 
 Cisco Skill Scanner runs on pull requests and pushes to `main`. It fails the
 workflow on medium-or-higher findings.
+
+NVIDIA SkillSpector runs a static scan without an LLM. It reports medium and
+lower findings in the workflow summary and fails for high or critical findings,
+a blocking risk score, or incomplete analysis.
+
+Skill Validation checks Agent Skills metadata, bundled licenses and relative
+Markdown references. It installs the collection in a clean project and checks
+that Codex discovers every skill.
 
 For published skills, you can open the Snyk audit on each
 [skills.sh listing](https://skills.sh/zevarix/skills). Those reports cover the

@@ -1,0 +1,82 @@
+name: NVIDIA Static Scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  skillspector:
+    name: NVIDIA SkillSpector
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.13.12"
+          enable-cache: false
+      - name: Scan and report findings
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/skillspector.json"
+          scan_status=0
+          uvx --python 3.12 --from skillspector==2.13.8 skillspector scan skills \
+            --recursive --no-llm --fail-on-incomplete --format json > "$report" || scan_status=$?
+
+          python3 - "$report" "$scan_status" <<'PY'
+          import json
+          import os
+          import sys
+          from collections import Counter
+          from pathlib import Path
+
+          scan_status = int(sys.argv[2])
+          if scan_status not in (0, 1):
+              raise SystemExit(f"SkillSpector failed to run (exit {scan_status}).")
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          expected = sorted(path.parent.name for path in Path("skills").glob("*/SKILL.md"))
+          scans = report.get("skills", [report])
+          names = [scan["skill"]["name"] for scan in scans]
+          if not expected or sorted(names) != expected:
+              raise SystemExit("Expected a SkillSpector report for every skill.")
+
+          complete = (
+              report["execution_successful"] is True
+              and report["analysis_completeness"]["is_complete"] is True
+          )
+          blocked = scan_status != 0
+          summary = [
+              "### SkillSpector static scan",
+              "",
+              "| Skill | Scan | Low | Medium | High | Critical |",
+              "| --- | --- | ---: | ---: | ---: | ---: |",
+          ]
+          severities = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+          for name, scan in zip(names, scans, strict=True):
+              skill_complete = (
+                  scan["execution_successful"] is True
+                  and scan["analysis_completeness"]["is_complete"] is True
+                  and scan["metadata"]["llm_requested"] is False
+              )
+              complete = complete and skill_complete
+              counts = Counter(issue["severity"] for issue in scan["issues"])
+              blocked = blocked or bool(counts["HIGH"] or counts["CRITICAL"])
+              status = "Complete" if skill_complete else "Incomplete"
+              row = [name, status, *(str(counts[severity]) for severity in severities)]
+              summary.append("| " + " | ".join(row) + " |")
+
+          output = "\n".join(summary) + "\n"
+          print(output)
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as destination:
+              destination.write(output)
+          if not complete or blocked:
+              raise SystemExit("SkillSpector reported blocking findings or incomplete analysis.")
+          PY
