@@ -14,6 +14,16 @@ Treat **Next** as a request to execute the next useful part of agreed work now. 
 3. **Verify and integrate.** Test changed behavior, review the diff, run relevant broader checks and read back consequential remote results. Apply implementation and merge authority already granted for this project. Authority comes from the current user and owning project; this skill grants none.
 4. **Report the result.** Briefly state what changed, what actually passed, what remains and the next concrete action. Distinguish local checks from CI, author review from independent review, and technical completion from outstanding human acceptance. Include revisions or links when useful.
 
+## Companion workflows
+
+Use these optional skills when available; otherwise apply the same judgment. Do not require installing other skills to complete ordinary work.
+
+- **Intake Workflow:** establish or clarify the objective, references, and observable acceptance criteria. Preserve settled decisions; do not reopen intake on every continuation.
+- **Focus Workflow:** concentrate on a bounded defect or highest-value unresolved outcome without losing the overall goal.
+- **Acceptance Testing:** when the agreed objective is product acceptance, continue the actual product test–fix–retest cycle rather than stopping at individual passing builds or merges.
+- **Reflection Workflow:** at a meaningful milestone, compare the actual delivered result against the original objective, identify material gaps, and capture the smallest reusable improvement. Stop when the agreed scope is verified, rather than generating new work by default.
+- **Session Continuity:** preserve and reconcile an unfinished workstream at an execution or context boundary.
+
 ## Final status
 
 End each work-turn report with **exactly one** visual status line:

@@ -2,6 +2,12 @@
 
 Installable workflows for coding agents.
 
+[![skills.sh](https://skills.sh/b/zevarix/skills)](https://skills.sh/zevarix/skills)
+
+## Product development workflows
+
+Use Intake to establish the objective, Next to carry it forward, Focus for a bounded problem, Acceptance Testing to verify the actual product, and Reflection to learn from the outcome. Use Session Continuity when work must resume in another session. Each skill is independently installable and grants no project authority.
+
 ## Next Workflow
 
 Use `next` to resume an agreed development task. The workflow guides the agent through making progress, verifying the result, and reporting what remains within the authority you have granted.
@@ -15,6 +21,46 @@ npx skills add zevarix/skills --skill next-workflow --agent codex --copy
 Tell your agent, “Use Next Workflow for this project.” Agree on a task and what a good result looks like. For example, ask it to fix an export bug, then say `next` when you want it to resume. The agent checks the current state, works on the fix, runs the relevant checks, and reports the outcome or the decision it needs from you.
 
 [Read the Next Workflow skill](skills/next-workflow/SKILL.md).
+
+## Intake Workflow
+
+Turn a user request and design references into a concise brief and observable acceptance criteria.
+
+```sh
+npx skills add zevarix/skills --skill intake-workflow --agent codex --copy
+```
+
+Try asking, “Intake: establish the outcome and acceptance criteria for this feature.” [Read the skill](skills/intake-workflow/SKILL.md).
+
+## Focus Workflow
+
+Concentrate on a bounded problem and verify a coherent result without losing the overall objective.
+
+```sh
+npx skills add zevarix/skills --skill focus-workflow --agent codex --copy
+```
+
+Try asking, “Focus on the intermittent save failure.” [Read the skill](skills/focus-workflow/SKILL.md).
+
+## Acceptance Testing
+
+Operate the real product, inspect rendered states, fix authorized findings, and verify the final candidate end to end.
+
+```sh
+npx skills add zevarix/skills --skill acceptance-testing --agent codex --copy
+```
+
+Try asking, “Use Acceptance Testing to qualify the current build and resolve actionable findings within existing authority.” [Read the skill](skills/acceptance-testing/SKILL.md).
+
+## Reflection Workflow
+
+Compare delivered results with the intended outcome and capture evidence-backed improvements.
+
+```sh
+npx skills add zevarix/skills --skill reflection-workflow --agent codex --copy
+```
+
+Try asking, “Reflect on the completed milestone.” [Read the skill](skills/reflection-workflow/SKILL.md).
 
 ## Dependency Maintenance Engineering
 
@@ -45,6 +91,16 @@ npx skills add zevarix/skills --skill change-self-review --agent codex --copy
 ```
 
 Try asking, “Use Change Self-Review on this branch before I submit it.” [Read the Change Self-Review skill](skills/change-self-review/SKILL.md).
+
+## Install the collection
+
+Install all skills into a project with:
+
+```sh
+npx skills add zevarix/skills --skill '*' --agent codex --copy
+```
+
+Browse the collection on [skills.sh](https://skills.sh/zevarix/skills). For ChatGPT surfaces that support standalone skills, download a skill directory with its supporting files and upload it through the Skills page.
 
 ## Contributing
 
