@@ -1,0 +1,113 @@
+name: Skill Validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate and install skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.13.12"
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Check skill metadata, licenses, and Markdown references
+        shell: bash
+        run: |
+          uv run --no-project --python 3.12 --with skills-ref==0.1.1 --with markdown-it-py==4.3.0 python - <<'PY'
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          from markdown_it import MarkdownIt
+          from markdown_it.tree import SyntaxTreeNode
+          from skills_ref import validate
+
+          markdown = MarkdownIt("commonmark").enable("table")
+
+          def check_links(document, root):
+              tree = SyntaxTreeNode(markdown.parse(document.read_text(encoding="utf-8")))
+              for node in tree.walk():
+                  if node.type not in ("link", "image"):
+                      continue
+                  href = node.attrGet("href" if node.type == "link" else "src")
+                  target = urlsplit(href)
+                  if target.scheme or target.netloc or not target.path:
+                      continue
+                  file = (document.parent / unquote(target.path)).resolve()
+                  if not file.is_relative_to(root.resolve()) or not file.exists():
+                      raise SystemExit(f"{document}: missing or out-of-scope reference {href}")
+
+          skills = sorted(path for path in Path("skills").iterdir() if path.is_dir())
+          if not skills:
+              raise SystemExit("No skill directories found.")
+
+          for skill in skills:
+              problems = validate(skill)
+              if problems:
+                  raise SystemExit(f"{skill}: {'; '.join(problems)}")
+              license_file = skill / "LICENSE"
+              if not license_file.is_file() or not license_file.stat().st_size:
+                  raise SystemExit(f"{skill}: missing or empty LICENSE")
+              for document in skill.rglob("*.md"):
+                  check_links(document, skill)
+              print(f"Validated {skill.name}")
+          check_links(Path("README.md"), Path("."))
+          PY
+      - name: Install and verify Codex discovery
+        shell: bash
+        env:
+          DISABLE_TELEMETRY: "1"
+        run: |
+          tools="$RUNNER_TEMP/skill-ci-tools"
+          npm install --prefix "$tools" --no-audit --no-fund --ignore-scripts \
+            skills@1.10.1 @openai/codex@0.174.0
+
+          project="$(mktemp -d "$RUNNER_TEMP/skill-install.XXXXXX")"
+          cd "$project"
+          git init --quiet
+          "$tools/node_modules/.bin/skills" add "$GITHUB_WORKSPACE" --skill '*' --agent codex --copy --yes
+          "$tools/node_modules/.bin/codex" debug prompt-input "Check project skill discovery." > "$RUNNER_TEMP/skill-prompt.json"
+
+          python3 - "$GITHUB_WORKSPACE/skills" "$RUNNER_TEMP/skill-prompt.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          source = Path(sys.argv[1])
+          installed = Path(".agents/skills").resolve()
+          manifests = sorted(source.glob("*/SKILL.md"))
+          expected = [manifest.parent.name for manifest in manifests]
+          actual = sorted(manifest.parent.name for manifest in installed.glob("*/SKILL.md"))
+          if not expected or actual != expected:
+              raise SystemExit(f"Expected installed skills {expected}, found {actual}.")
+
+          items = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+          context = "\n".join(
+              block.get("text", "") for item in items for block in item.get("content", [])
+          )
+          for manifest in manifests:
+              for file in manifest.parent.rglob("*"):
+                  if file.is_file():
+                      copy = installed / file.relative_to(source)
+                      if not copy.is_file() or copy.read_bytes() != file.read_bytes():
+                          raise SystemExit(f"Installed file missing or different: {copy.relative_to(installed)}")
+              discovered = installed / manifest.relative_to(source)
+              if f"(file: {discovered})" not in context:
+                  raise SystemExit(f"Codex did not discover {manifest.parent.name}.")
+          print(f"Verified installation and Codex discovery for {len(expected)} skills.")
+          PY
