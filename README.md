@@ -3,6 +3,7 @@
 Installable workflows for coding agents.
 
 [![skills.sh](https://skills.sh/b/zevarix/skills)](https://skills.sh/zevarix/skills)
+[![Cisco Skill Scanner CI](https://github.com/zevarix/skills/actions/workflows/skill-security.yml/badge.svg?branch=main&event=push)](https://github.com/zevarix/skills/actions/workflows/skill-security.yml)
 
 ## Product development workflows
 
