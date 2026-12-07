@@ -85,6 +85,7 @@ jobs:
 
           python3 - "$GITHUB_WORKSPACE/skills" "$RUNNER_TEMP/skill-prompt.json" <<'PY'
           import json
+          import re
           import sys
           from pathlib import Path
 
@@ -100,6 +101,14 @@ jobs:
           context = "\n".join(
               block.get("text", "") for item in items for block in item.get("content", [])
           )
+          # Codex can abbreviate file locators using its skill roots table.
+          roots = dict(re.findall(r"^- `([^`]+)` = `([^`]+)`$", context, re.MULTILINE))
+          discovered_paths = set()
+          for locator in re.findall(r"\(file: ([^\n]+)\)$", context, re.MULTILINE):
+              alias, _, relative = locator.partition("/")
+              path = Path(roots[alias]) / relative if alias in roots else Path(locator)
+              discovered_paths.add(path.expanduser().resolve())
+
           for manifest in manifests:
               for file in manifest.parent.rglob("*"):
                   if file.is_file():
@@ -107,7 +116,7 @@ jobs:
                       if not copy.is_file() or copy.read_bytes() != file.read_bytes():
                           raise SystemExit(f"Installed file missing or different: {copy.relative_to(installed)}")
               discovered = installed / manifest.relative_to(source)
-              if f"(file: {discovered})" not in context:
+              if discovered.resolve() not in discovered_paths:
                   raise SystemExit(f"Codex did not discover {manifest.parent.name}.")
           print(f"Verified installation and Codex discovery for {len(expected)} skills.")
           PY
