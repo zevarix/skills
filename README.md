@@ -109,8 +109,10 @@ workflow on medium-or-higher findings.
 
 Snyk Agent Scan is available on demand via **Actions → Skill security → Run
 workflow** on `main`. It uses the repository's `SNYK_TOKEN` and checks every
-skill. Snyk's free tier has a daily usage limit. If Snyk returns HTTP 429, the
-scan is incomplete. Run it again after the quota resets.
+skill. If Snyk returns HTTP 429, the scan is incomplete. GitHub Actions has no
+record of which Snyk limit applied. For published skills, you can also open the
+Snyk audit on each [skills.sh listing](https://skills.sh/zevarix/skills). Those
+reports cover the version indexed by skills.sh.
 
 ## Contributing
 
