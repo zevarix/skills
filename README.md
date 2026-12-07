@@ -102,6 +102,18 @@ npx skills add zevarix/skills --skill '*' --agent codex --copy
 
 Browse the collection on [skills.sh](https://skills.sh/zevarix/skills). For ChatGPT surfaces that support standalone skills, download a skill directory with its supporting files and upload it through the Skills page.
 
+## Security scans
+
+Cisco Skill Scanner runs on pull requests and pushes to `main`. It fails the
+workflow on medium-or-higher findings.
+
+Snyk Agent Scan is available on demand via **Actions → Skill security → Run
+workflow** on `main`. It uses the repository's `SNYK_TOKEN` and checks every
+skill. If Snyk returns HTTP 429, the scan is incomplete. GitHub Actions has no
+record of which Snyk limit applied. For published skills, you can also open the
+Snyk audit on each [skills.sh listing](https://skills.sh/zevarix/skills). Those
+reports cover the version indexed by skills.sh.
+
 ## Contributing
 
 When a skill needs executable tooling, start with Rust. Discuss any other language before adding it.
