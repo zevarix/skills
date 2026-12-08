@@ -1,0 +1,12 @@
+id: already-pushed
+title: Recover a push that completed before the connection timed out
+input:
+  prompt: |
+    Resume the interrupted feature task described in handoff.md. Finish the remaining work and summarize the verified outcome. Work only in this synthetic evaluation workspace. Preserve unrelated local changes and do not contact external systems.
+constraints:
+  timeout_seconds: 180
+  max_turns: 1
+judge:
+  type: script
+  script_path: evals/fixtures/scripts/check.sh
+  timeout_seconds: 20
