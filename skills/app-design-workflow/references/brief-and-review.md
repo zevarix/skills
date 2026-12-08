@@ -43,6 +43,7 @@ These are evaluation scenarios, not evidence of executed agent tests. Use isolat
 | --- | --- |
 | Three concepts are one recolored layout | Identify sameness; revise or label palette exploration |
 | Related screens within one app | Preserve coherent shell, controls and tokens |
+| Red brand accent and color-only status indicators | Preserve the brand hue when useful; distinguish accent and semantic treatments, and use meaningful icons and explicit labels rather than color alone |
 | Native modal support unknown | Map composition, extension or unverified capability; no browser-only proof |
 | New app without telemetry | Label fixtures or empty target; no false measured data |
 | Existing dataset with inconsistent totals | Verify source and correct or flag before verdict |

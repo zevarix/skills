@@ -40,6 +40,8 @@ For genuine concept exploration, develop materially different hypotheses for the
 
 Reuse shared components and established facts deliberately. Within a single concept or product, keep the navigation shell, tokens, repeated controls and interaction patterns coherent. Different screens and states need task-appropriate content, not forced novelty. Establish accessible contrast, semantic status labels, typography, spacing, focus, motion and light/dark appearance where applicable. Use established project themes and tokens or propose changes explicitly.
 
+Establish visually and semantically distinct treatments for accents, errors, warnings, success, and informational states. Brand and accent colors may use any hue, provided they remain distinguishable from semantic statuses. Communicate status through meaningful icons and explicit labels rather than color alone.
+
 Recommend a direction with trade-offs; choose routine details within delegated authority and seek owner decisions only when retained or consequential. Preserve a previously selected direction unless a material choice is reopened.
 
 When alternatives are requested, inspect actual source or equivalent design structure and rendered results side by side. Compare tasks, hierarchy, navigation, section/control order, primary actions, flow, copy and relevant visual treatment. Identify shared patterns, superficial recolors and material differences. Count distinct structures when useful. Consolidate or revise redundant alternatives within scope. Shared code is not evidence of sameness; a clean render is not proof of differentiation.
