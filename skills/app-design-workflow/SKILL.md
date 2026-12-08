@@ -42,6 +42,8 @@ For genuine concept exploration, develop materially different hypotheses for the
 
 Reuse shared components and established facts deliberately. Within a single concept or product, keep the navigation shell, tokens, repeated controls and interaction patterns coherent. Different screens and states need task-appropriate content, not forced novelty. Establish accessible contrast, semantic status labels, typography, spacing, focus, motion and light/dark appearance where applicable. Use established project themes and tokens or propose changes explicitly.
 
+Align neighboring inputs, selects, buttons and segmented controls to a shared height and baseline within each toolbar or form row. Include borders and padding in the measured outer height; prevent action labels and targets from shrinking beside flexible inputs. Define deliberate compact sizes for table actions, pagination or chips instead of shrinking arbitrary controls. Inspect actual rendered alignment at the smallest supported size.
+
 Establish visually and semantically distinct treatments for accents, errors, warnings, success, and informational states. Brand and accent colors may use any hue, provided they remain distinguishable from semantic statuses. Communicate status through meaningful icons and explicit labels rather than color alone.
 
 Treat selection indicators according to the component's purpose. A linear navigation rail should have straight endpoints and must not curl with rounded container corners; separate the indicator or adjust local geometry. For selected content cards, rows and choices, prefer a coherent surface treatment and complete border when a navigation-style rail would be distracting. Preserve appropriate rounding elsewhere; review the actual rendered selected, hover and focus states rather than imposing one universal radius or selection style.
@@ -58,6 +60,19 @@ Use [the builder brief and review reference](references/brief-and-review.md) to 
 
 Choose an artifact appropriate to the request: static concepts for early visual exploration, interactive HTML or another runnable prototype for workflow evaluation, or an authorized native design surface. Prefer inspectable, portable mockups for engineering handoff. Demonstrate relevant navigation, meaningful state transitions, validation, feedback, reset/restart, failure, partial/recovery and true success. Label simulated versus functional behavior. Do not perform real transactions, downloads, sharing or destructive operations merely to demonstrate a design. Preserve original references and isolate alternative candidates.
 
+### Minimum presentation standard
+
+For interactive workflow review, provide a complete review experience:
+
+- **Openable artifact:** default to a standalone HTML file with embedded styles, scripts, interface assets and labeled fixtures that works offline without installation or a build step. Use another runnable surface when the user or target requires it; state its access requirements.
+- **Connected flow:** make meaningful controls work from the task's natural entry to a visible outcome. Include relevant empty, loading, validation, interruption, failure, partial/recovery and completed states. Show what changed and what to do next. Keep operational controls reachable across relevant views and preserve selection, filters, drafts, scroll and pending review where the workflow requires them.
+- **Review controls:** place scenario, viewport, appearance, alternative and reset controls outside the product viewport, clearly labeled as review tools. Offer only controls useful to this decision. Measure the app viewport independently of its surrounding presentation.
+- **Comparable choices:** make requested alternatives directly selectable with concise trade-offs, a common task and comparable fixture/state. Preserve context when switching. When the owner delegates further design questions to visual options, demonstrate the consequential choices and continue routine refinement within that authority.
+- **Feedback capture:** for decision-oriented studies, provide a choices panel with optional notes and a downloadable structured export. Keep viewing an alternative, recording a tentative preference and approving a direction distinct. Preserve recorded choices locally with a session fallback when storage is unavailable; resetting the simulation must not silently erase them. Apply supplied preferences as clearly identified initial choices while keeping alternatives available until the owner settles them.
+- **Coherent finish:** use aligned controls, readable paths and long names, useful density, accessible focus and keyboard operation, and the supported sizes/themes relevant to the product. Make the smallest supported layout usable before treating a larger render as ready.
+
+Scale coverage to the requested slice. A static image request stays static; a small interaction study need not acquire unrelated screens, scenario controls or a feedback system. The baseline concerns a complete, truthful presentation of the agreed scope, not a larger product or extra approval stages.
+
 Use an independent builder or reviewer when available and appropriate. Provide a self-contained brief and only relevant authorized context. Independently inspect the delivered candidate; if no independent reviewer is available, perform direct self-review and identify it as such.
 
 ## 5. Verify and refine
@@ -65,8 +80,8 @@ Use an independent builder or reviewer when available and appropriate. Provide a
 Report distinct evidence categories:
 - **Data and product:** factual values, arithmetic, requirements, fixture labels, accurate copy and truthful completion states.
 - **Structure:** task fit, coherence within a concept and differentiation between alternatives where requested.
-- **Rendering:** personally inspect rendered screenshots or native surfaces at relevant sizes, themes and states; check hierarchy, legibility, contrast, overflow, clipping, assets and affordances.
-- **Interaction:** exercise meaningful controls and transitions, including reset, back, partial/failure, recovery and completed states where applicable.
+- **Rendering:** personally inspect the actual candidate at the smallest supported size and a representative larger size, plus relevant themes and states; check hierarchy, legibility, contrast, control alignment, overflow, clipping, assets and affordances. Screenshots must be inspected, not merely captured.
+- **Interaction:** exercise meaningful controls and transitions, including keyboard focus, reset, back, partial/failure, recovery and completed states where applicable. For comparative studies, check context preservation, choice/note persistence and the exported feedback.
 - **Feasibility:** reconcile proposed behaviors with current target APIs and evidence; identify extension risks and unverified capabilities.
 - **Taste:** current upstream revision, applicable guidance and checks, adaptations and gaps.
 
@@ -78,8 +93,11 @@ Use Next Workflow for sustained authorized execution and Reflection Workflow for
 
 Provide the artifact and source locations, design brief, decision or compared concepts, component mappings, separate verification results, exclusions and remaining design or engineering gaps. Give actionable findings with evidence and acceptance checks for authorized implementation.
 
+Lead the user handoff with the tested, downloadable artifact and an opened, verified preview link when an authorized preview route is available. Give a short path through the main flow and a compact comparison of the choices; explain how to return feedback. Keep detailed evidence in a linked companion or owning issue, identifying the exact candidate and distinguishing passed, failed and untested checks. Verify that the linked/downloaded artifact is the reviewed version. If preview access is unavailable, deliver the portable file and state that limit; do not require new public hosting to finish a private review.
+
 Use Acceptance Testing to qualify the actual built product on its required platforms. Prototype readiness does not establish native acceptance, grant implementation or release authority, or authorize changes to the real application.
 
 ## Attribution
 
 The independent build/refine loop and structural comparison of alternatives draw on design practices contributed by Wren and shared by Peder. Taste and imagegen-skills are maintained by Leonxlnx under their own licenses. This independently written workflow does not vendor those skills or import private product briefs or service-specific commands.
+

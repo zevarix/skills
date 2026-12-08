@@ -49,6 +49,8 @@ Try asking, “Focus on the intermittent save failure.” [Read the skill](skill
 
 Design and refine product-grounded, interactive, implementation-feasible mockups, explore genuinely different concepts, and verify the design before handoff. Resolves current [Taste Skill](https://github.com/Leonxlnx/taste-skill) guidance on each run; uses [ImageGen specialists](https://github.com/Leonxlnx/imagegen-skills) when relevant.
 
+Its presentation baseline is a working portable review experience: connected flows, selectable alternatives and feedback capture when choices are being compared, consistent controls, personally inspected rendering, and a tested artifact with a short walkthrough. Coverage scales to the requested design slice, including static concepts when requested.
+
 ```sh
 npx skills add zevarix/skills --skill app-design-workflow --agent codex --copy
 ```
@@ -163,3 +165,4 @@ When a skill needs executable tooling, start with Rust. Discuss any other langua
 ## License
 
 [MIT](LICENSE)
+
