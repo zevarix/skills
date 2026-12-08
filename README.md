@@ -11,33 +11,9 @@ Installable workflows for coding agents.
 
 Use Intake to establish the objective, App Design to explore and verify UI proposals, Next to carry work forward, Focus for a bounded problem, Acceptance Testing to verify the actual product, and Reflection to learn from the outcome. Use Session Continuity when work must resume in another session. Each skill is independently installable and grants no project authority.
 
-```mermaid
-%%{init: {"flowchart": {"curve": "linear", "nodeSpacing": 16, "rankSpacing": 20, "padding": 8, "htmlLabels": false, "subGraphTitleMargin": {"top": 4, "bottom": 10}}}}%%
-flowchart TB
-    accTitle: Zevarix Skills workflow map
-    accDescr: Intake, App Design, Next, Acceptance Testing and Reflection form a typical development flow. Focus supports execution when needed. Specialist skills are selected as needed. Session Continuity preserves unfinished work across phases.
-    subgraph Core["Product development"]
-        direction TB
-        I(Intake) --> D(App Design) --> N(Next) ---> A(Acceptance Testing) --> R(Reflection)
-        N -.- F(Focus)
-        F -.- A
-    end
-    subgraph Specialists["Specialist skills"]
-        direction LR
-        P(Performance Optimization) ~~~ C(Change Self-Review)
-        M(Dependency Maintenance) ~~~ T(Technical Instructor)
-    end
-    S("Session Continuity<br/>Across every phase")
-    %% Invisible links arrange groups only.
-    Core ~~~ Specialists
-    Specialists ~~~ S
-    classDef default fill:transparent,stroke:#8b949e,stroke-width:1px;
-    style Core fill:transparent,stroke:#8b949e,stroke-width:1px
-    style Specialists fill:transparent,stroke:#8b949e,stroke-width:1px
-    style F stroke-dasharray:4 3
-```
+![Zevarix Skills workflow map: a typical development flow with optional Focus support, independent specialist skills, and Session Continuity across every phase.](docs/workflow.svg)
 
-Combine workflows as needed; they are complementary, not mandatory gates. Dashed connectors indicate optional Focus support.
+Combine workflows as needed; they are complementary, not mandatory gates. Dashed connectors indicate optional Focus support and feedback into Intake.
 
 ## Next Workflow
 
