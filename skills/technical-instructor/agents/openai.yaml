@@ -1,4 +1,4 @@
 interface:
   display_name: "Technical Instructor"
-  short_description: "Learn through focused practice and evidence-based review"
-  default_prompt: "Use $technical-instructor to help me learn the next topic in my training plan through explanation, practice, and review."
+  short_description: "Teach with practice, clear documentation, and diagrams"
+  default_prompt: "Use $technical-instructor to explain this topic or system with clear examples, documentation, or diagrams suited to the audience."
