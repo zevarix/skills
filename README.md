@@ -9,7 +9,7 @@ Installable workflows for coding agents.
 
 ## Product development workflows
 
-Use Intake to establish the objective, Next to carry it forward, Focus for a bounded problem, Acceptance Testing to verify the actual product, and Reflection to learn from the outcome. Use Session Continuity when work must resume in another session. Each skill is independently installable and grants no project authority.
+Use Intake to establish the objective, App Design to explore and verify UI proposals, Next to carry work forward, Focus for a bounded problem, Acceptance Testing to verify the actual product, and Reflection to learn from the outcome. Use Session Continuity when work must resume in another session. Each skill is independently installable and grants no project authority.
 
 ## Next Workflow
 
@@ -44,6 +44,16 @@ npx skills add zevarix/skills --skill focus-workflow --agent codex --copy
 ```
 
 Try asking, “Focus on the intermittent save failure.” [Read the skill](skills/focus-workflow/SKILL.md).
+
+## App Design Workflow
+
+Design and refine product-grounded, interactive, implementation-feasible mockups, explore genuinely different concepts, and verify the design before handoff. Resolves current [Taste Skill](https://github.com/Leonxlnx/taste-skill) guidance on each run; uses [ImageGen specialists](https://github.com/Leonxlnx/imagegen-skills) when relevant.
+
+```sh
+npx skills add zevarix/skills --skill app-design-workflow --agent codex --copy
+```
+
+Try asking, “Use App Design Workflow to explore three different download workflows and verify the preferred mockup.” [Read the skill](skills/app-design-workflow/SKILL.md).
 
 ## Acceptance Testing
 
