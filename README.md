@@ -124,16 +124,21 @@ Try asking, “Use Change Self-Review on this branch before I submit it.” [Rea
 ## Technical Instructor
 
 Learn technical subjects through adaptive explanations, practical assignments,
-instructional code review, diagnostics, and independent practice exams. Keep
-personal curriculum and learning evidence in your own training project.
+instructional code review, diagnostics, and independent practice exams. Create
+clear technical documentation and diagrams grounded in the actual system.
+Keep personal curriculum and learning evidence in your own training project.
 
 ```sh
 npx skills add zevarix/skills --skill technical-instructor --agent codex --copy
 ```
 
 Try asking, “Use Technical Instructor to review my test-writing exercise and
-help me improve it.” Direct explanations and worked examples remain available
-on request. [Read the skill](skills/technical-instructor/SKILL.md).
+help me improve it,” or “Explain this application's workflow for new contributors
+and document it with a maintainable diagram.” Direct explanations and worked
+examples remain available on request.
+
+[Read the skill](skills/technical-instructor/SKILL.md) and its
+[documentation and diagram guidance](skills/technical-instructor/references/documentation-and-diagrams.md).
 
 ## Install the collection
 
