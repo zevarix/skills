@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 700" width="600" height="700" role="img" aria-labelledby="title description">
+  <title id="title">Zevarix Skills workflow map</title>
+  <desc id="description">A typical product development flow from Intake to App Design, Next, Acceptance Testing and Reflection, with feedback to Intake. Focus supports Next and Acceptance Testing as needed. Four independent specialist skills support the work: Performance Optimization, Change Self-Review, Dependency Maintenance Engineering and Technical Instructor. Session Continuity preserves unfinished work across every phase. These workflows are complementary, not mandatory gates.</desc>
+  <style>
+    svg { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color-scheme: light dark; }
+    .canvas { fill: #ffffff; }
+    .card { fill: #f6f8fa; stroke: #b7c1cc; stroke-width: 1.4; }
+    .support { fill: #f6f8fa; stroke: #8795a5; stroke-width: 1.4; stroke-dasharray: 5 4; }
+    .section { fill: #576574; font-size: 16px; font-weight: 600; letter-spacing: .3px; }
+    .name { fill: #24292f; font-size: 19px; font-weight: 600; }
+    .detail { fill: #596675; font-size: 15px; }
+    .small { fill: #596675; font-size: 13px; }
+    .link { fill: none; stroke: #8491a1; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .optional { stroke-dasharray: 5 5; }
+    .arrow { fill: #8491a1; }
+    .rule { stroke: #d8dee5; stroke-width: 1; }
+    .continuity { fill: #edf2f7; stroke: #a9b6c4; stroke-width: 1.4; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #0d1117; }
+      .card, .support { fill: #161b22; stroke: #536171; }
+      .section, .detail, .small { fill: #a8b3c1; }
+      .name { fill: #e6edf3; }
+      .link { stroke: #8b9bad; }
+      .arrow { fill: #8b9bad; }
+      .rule { stroke: #303b49; }
+      .continuity { fill: #1c2530; stroke: #627387; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path class="arrow" d="M0 0 L7 3.5 L0 7 Z"/>
+    </marker>
+  </defs>
+  <rect class="canvas" width="600" height="700" rx="14"/>
+
+  <!-- Typical development flow; dashed feedback and support are optional. -->
+  <text class="section" x="238" y="29" text-anchor="middle">Product development</text>
+  <g class="link" marker-end="url(#arrow)">
+    <path d="M238 110 V128"/>
+    <path d="M238 188 V206"/>
+    <path d="M238 266 V284"/>
+    <path d="M238 344 V362"/>
+    <path class="optional" d="M82 394 H36 Q28 394 28 386 V90 Q28 82 36 82 H78"/>
+  </g>
+  <g class="link optional">
+    <path d="M394 238 H410 Q416 238 416 244 V251 H428"/>
+    <path d="M394 316 H410 Q416 316 416 310 V303 H428"/>
+  </g>
+  <g text-anchor="middle">
+    <g transform="translate(82 54)">
+      <rect class="card" width="312" height="56" rx="10"/>
+      <text class="name" x="156" y="23">Intake</text>
+      <text class="detail" x="156" y="43">Understand the objective</text>
+    </g>
+    <g transform="translate(82 132)">
+      <rect class="card" width="312" height="56" rx="10"/>
+      <text class="name" x="156" y="23">App Design</text>
+      <text class="detail" x="156" y="43">Explore and verify proposals</text>
+    </g>
+    <g transform="translate(82 210)">
+      <rect class="card" width="312" height="56" rx="10"/>
+      <text class="name" x="156" y="23">Next</text>
+      <text class="detail" x="156" y="43">Drive implementation</text>
+    </g>
+    <g transform="translate(82 288)">
+      <rect class="card" width="312" height="56" rx="10"/>
+      <text class="name" x="156" y="23">Acceptance Testing</text>
+      <text class="detail" x="156" y="43">Qualify the actual product</text>
+    </g>
+    <g transform="translate(82 366)">
+      <rect class="card" width="312" height="56" rx="10"/>
+      <text class="name" x="156" y="23">Reflection</text>
+      <text class="detail" x="156" y="43">Improve future execution</text>
+    </g>
+    <g transform="translate(428 230)">
+      <rect class="support" width="148" height="94" rx="10"/>
+      <text class="name" x="74" y="24">Focus</text>
+      <text class="detail" x="74" y="45">Resolve difficult</text>
+      <text class="detail" x="74" y="63">problems</text>
+      <text class="small" x="74" y="83">As needed</text>
+    </g>
+  </g>
+
+  <!-- Independent specialists. No connectors imply a required order. -->
+  <path class="rule" d="M24 444 H576"/>
+  <text class="section" x="300" y="468" text-anchor="middle">Specialist skills</text>
+  <g text-anchor="middle">
+    <g transform="translate(24 484)">
+      <rect class="card" width="270" height="59" rx="10"/>
+      <text class="name" x="135" y="23">Performance Optimization</text>
+      <text class="detail" x="135" y="43">Measure and verify improvements</text>
+    </g>
+    <g transform="translate(306 484)">
+      <rect class="card" width="270" height="59" rx="10"/>
+      <text class="name" x="135" y="23">Change Self-Review</text>
+      <text class="detail" x="135" y="43">Review changes and evidence</text>
+    </g>
+    <g transform="translate(24 555)">
+      <rect class="card" width="270" height="75" rx="10"/>
+      <text class="name" x="135" y="21">Dependency Maintenance</text>
+      <text class="name" x="135" y="41">Engineering</text>
+      <text class="detail" x="135" y="62">Maintain dependencies safely</text>
+    </g>
+    <g transform="translate(306 555)">
+      <rect class="card" width="270" height="75" rx="10"/>
+      <text class="name" x="135" y="31">Technical Instructor</text>
+      <text class="detail" x="135" y="52">Teach, coach and review learning</text>
+    </g>
+  </g>
+
+  <!-- Continuity applies across the lifecycle, not only at the end. -->
+  <g transform="translate(24 644)" text-anchor="middle">
+    <rect class="continuity" width="552" height="48" rx="10"/>
+    <text class="name" x="276" y="19">Session Continuity</text>
+    <text class="detail" x="276" y="37">Preserve unfinished work across every phase</text>
+  </g>
+</svg>
