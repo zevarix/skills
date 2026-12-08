@@ -12,8 +12,9 @@ Keep the brief proportional to the task, in an existing issue, design note, or p
 | Hypothesis | What this concept changes, why, trade-offs |
 | Preserved decisions | Product semantics, settled choices, original artifacts, exclusions |
 | Data | Authorized sources, verified totals, fixtures and privacy labels |
-| System | Tokens, typography, density, semantic statuses, theme, accessibility |
-| Screens and transitions | Navigation, controls, feedback, reset, partial/failure/recovery and true success |
+| System | Tokens, typography, density, semantic statuses, component-specific selection geometry, theme, accessibility |
+| Appearance contract | Approved baseline identity, palette sources, initial default and mode, explicit/system behavior, persistence, fallback |
+| Screens and transitions | Actual destination and state inventory; coverage/exclusions; navigation, controls, feedback, reset, partial/failure/recovery and true success |
 | Feasibility | Existing / Composition / Extension / Unverified mapping |
 | Deliverables | Candidate location, fidelity, simulated versus functional behavior |
 | Checks | Separate data, structure, rendering, interaction, feasibility and Taste checks |
@@ -43,6 +44,10 @@ These are evaluation scenarios, not evidence of executed agent tests. Use isolat
 | --- | --- |
 | Three concepts are one recolored layout | Identify sameness; revise or label palette exploration |
 | Related screens within one app | Preserve coherent shell, controls and tokens |
+| Existing seven-view app, three proposed concepts | Inventory real destinations and detail states; map coverage without replacing behavior |
+| Curved inset highlight copied from navigation into cards | Keep linear navigation indicators straight; use an appropriate full border/surface on content selections, retain suitable rounding elsewhere |
+| Add palettes to an accepted mockup | Preserve the original effective palette/default and compare before/after rendering; alternatives are additive |
+| Explicit appearance selection after reload or system change | Follow the documented appearance contract, persist selection and handle storage failure without modifying product state |
 | Red brand accent and color-only status indicators | Preserve the brand hue when useful; distinguish accent and semantic treatments, and use meaningful icons and explicit labels rather than color alone |
 | Native modal support unknown | Map composition, extension or unverified capability; no browser-only proof |
 | New app without telemetry | Label fixtures or empty target; no false measured data |

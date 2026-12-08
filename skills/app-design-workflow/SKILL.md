@@ -24,6 +24,8 @@ Resolve external guidance through trusted read-only sources and inspect external
 
 Inspect the current application or representative screenshots, owning requirements, design system, actual framework and dependency versions, component APIs and implementations. Run the actual app when available and authorized. Distinguish observed behavior from proposals.
 
+For a redesign, enumerate the actual navigation destinations, important detail views, overlays and meaningful states from current product source and rendered behavior. Map every existing workflow to the proposed design; explicitly identify partial or excluded coverage. Do not mistake the number of alternative concepts for the number of product screens. Preserve real behavior when handing an approved mockup to implementation; its synthetic data and simulated effects are not production logic.
+
 Identify the workflow's beginning, decisions, actions, feedback, persistence, interruption, partial completion and true terminal states. Verify factual counts, totals, IDs and metrics against authoritative sources; record provenance. For new products or unavailable data, use clearly labeled synthetic fixtures or empty design targets. Do not present fixtures, estimates, simulated progress or invented results as measured facts. Protect sensitive data; share only necessary sanitized samples.
 
 Map significant controls and behaviors to the target:
@@ -42,7 +44,11 @@ Reuse shared components and established facts deliberately. Within a single conc
 
 Establish visually and semantically distinct treatments for accents, errors, warnings, success, and informational states. Brand and accent colors may use any hue, provided they remain distinguishable from semantic statuses. Communicate status through meaningful icons and explicit labels rather than color alone.
 
+Treat selection indicators according to the component's purpose. A linear navigation rail should have straight endpoints and must not curl with rounded container corners; separate the indicator or adjust local geometry. For selected content cards, rows and choices, prefer a coherent surface treatment and complete border when a navigation-style rail would be distracting. Preserve appropriate rounding elsewhere; review the actual rendered selected, hover and focus states rather than imposing one universal radius or selection style.
+
 Recommend a direction with trade-offs; choose routine details within delegated authority and seek owner decisions only when retained or consequential. Preserve a previously selected direction unless a material choice is reopened.
+
+When adding appearance alternatives, retain the approved original as an independently selectable, unchanged baseline and compare the effective tokens and rendered states before and after. Assign durable names and source/credit records to reusable palettes. Specify initial coloration and mode, explicit versus system-following behavior, persistence and fallback if storage is unavailable. Use current project theme contracts; do not silently change the default, remap shared semantics, or overwrite an approved palette when adding alternatives.
 
 When alternatives are requested, inspect actual source or equivalent design structure and rendered results side by side. Compare tasks, hierarchy, navigation, section/control order, primary actions, flow, copy and relevant visual treatment. Identify shared patterns, superficial recolors and material differences. Count distinct structures when useful. Consolidate or revise redundant alternatives within scope. Shared code is not evidence of sameness; a clean render is not proof of differentiation.
 
