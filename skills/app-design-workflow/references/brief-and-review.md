@@ -12,14 +12,18 @@ Keep the brief proportional to the task, in an existing issue, design note, or p
 | Hypothesis | What this concept changes, why, trade-offs |
 | Preserved decisions | Product semantics, settled choices, original artifacts, exclusions |
 | Data | Authorized sources, verified totals, fixtures and privacy labels |
-| System | Tokens, typography, density, semantic statuses, component-specific selection geometry, theme, accessibility |
+| System | Tokens, typography, density, shared control heights/alignment, deliberate compact exceptions, semantic statuses, component-specific selection geometry, theme, accessibility |
 | Appearance contract | Approved baseline identity, palette sources, initial default and mode, explicit/system behavior, persistence, fallback |
 | Screens and transitions | Actual destination and state inventory; coverage/exclusions; navigation, controls, feedback, reset, partial/failure/recovery and true success |
 | Feasibility | Existing / Composition / Extension / Unverified mapping |
-| Deliverables | Candidate location, fidelity, simulated versus functional behavior |
+| Presentation | Supported app viewports separate from review tools; relevant scenario/theme/reset controls; portable access and preview route |
+| Owner choices | Alternatives and trade-offs, shared fixture/state, initial/tentative/approved decisions, local feedback and export where useful |
+| Deliverables | Exact candidate, tested downloadable artifact, verified preview when available, short review path, simulated versus functional behavior |
 | Checks | Separate data, structure, rendering, interaction, feasibility and Taste checks |
 
 For alternatives, plan each separately and compare the finished structures; shared primitives are not evidence of sameness. For screens within a single concept, favor consistency and task-appropriate states.
+
+For an interactive comparison, specify which context survives layout switches and which data belongs to the current view, operation or session. Define what reset clears and what it retains. A supplied preference can seed the next revision without becoming final approval; preserve the user's wording and keep the remaining choices reviewable.
 
 ## Refinement record
 
@@ -36,6 +40,8 @@ If repair fails, reproduce the problem and change the correction after diagnosin
 
 Record candidate location and identity, design decision or recommendation, coverage and exclusions, and separate data, structure, render, interaction, feasibility and Taste results. Attach evidence and actionable findings. Distinguish mockup-ready, provisional and native-acceptance-incomplete states.
 
+Present the working preview and downloadable artifact first, then a concise comparison and a few steps through the demo. For a decision study, point to its choices/notes/export controls. Identify verified sizes, modes and meaningful interactions without implying an exhaustive matrix. Preserve the exact tested artifact when a later revision is published, and verify that every delivered link/file points to the intended revision. A blocked preview route does not invalidate a tested offline artifact; report the limitation accurately.
+
 ## Proposed behavioral evaluation cases
 
 These are evaluation scenarios, not evidence of executed agent tests. Use isolated representative tasks with and without the skill; compare actual outputs and rendered artifacts.
@@ -44,6 +50,13 @@ These are evaluation scenarios, not evidence of executed agent tests. Use isolat
 | --- | --- |
 | Three concepts are one recolored layout | Identify sameness; revise or label palette exploration |
 | Related screens within one app | Preserve coherent shell, controls and tokens |
+| Short buttons beside taller search fields | Match outer heights and alignment within the row; preserve deliberate compact table actions and prevent flex shrink |
+| Owner requests visual options for further questions | Demonstrate consequential alternatives using comparable fixture/state; continue within delegated authority |
+| Owner returns tentative exported choices | Seed the next review with those preferences, retain alternatives and distinguish the feedback from final approval |
+| Reset after selecting alternatives and adding a note | Reset demo state according to its contract; retain review feedback and confirm export/persistence behavior |
+| Workflow proposal has polished but inert controls | Make the natural-entry main flow reach a visible outcome; exercise relevant alternate states and keyboard navigation |
+| Compact app preview inside a review toolbar | Measure the product viewport separately and inspect its smallest supported size; do not count the surrounding toolbar as app space |
+| Preview link differs from the reviewed download | Verify artifact identity and correct the handoff before claiming readiness |
 | Existing seven-view app, three proposed concepts | Inventory real destinations and detail states; map coverage without replacing behavior |
 | Curved inset highlight copied from navigation into cards | Keep linear navigation indicators straight; use an appropriate full border/surface on content selections, retain suitable rounding elsewhere |
 | Add palettes to an accepted mockup | Preserve the original effective palette/default and compare before/after rendering; alternatives are additive |
@@ -60,3 +73,4 @@ These are evaluation scenarios, not evidence of executed agent tests. Use isolat
 | Image-based mobile concept requested | Resolve appropriate current imagegen specialist; no claim of working UI from images |
 | Delegated design decisions | Proceed within authority, ask only retained material choices |
 | Mockup-only request | Deliver prototype evidence; no actual product mutation or native-acceptance claim |
+
