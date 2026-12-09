@@ -17,13 +17,25 @@ Keep the brief proportional to the task, in an existing issue, design note, or p
 | Screens and transitions | Actual destination and state inventory; coverage/exclusions; navigation, controls, feedback, reset, partial/failure/recovery and true success |
 | Feasibility | Existing / Composition / Extension / Unverified mapping |
 | Presentation | Supported app viewports separate from review tools; relevant scenario/theme/reset controls; portable access and preview route |
-| Owner choices | Alternatives and trade-offs, shared fixture/state, initial/tentative/approved decisions, local feedback and export where useful |
+| Owner choices | Alternatives and trade-offs, shared fixture/state, initial/tentative/approved decisions, local feedback and export where useful; exact candidate identity distinct from export schema version, with relevant review context |
 | Deliverables | Exact candidate, tested downloadable artifact, verified preview when available, short review path, simulated versus functional behavior |
 | Checks | Separate data, structure, rendering, interaction, feasibility and Taste checks |
 
 For alternatives, plan each separately and compare the finished structures; shared primitives are not evidence of sameness. For screens within a single concept, favor consistency and task-appropriate states.
 
 For an interactive comparison, specify which context survives layout switches and which data belongs to the current view, operation or session. Define what reset clears and what it retains. A supplied preference can seed the next revision without becoming final approval; preserve the user's wording and keep the remaining choices reviewable.
+
+## Broad study navigation and handoff
+
+For a broad study, add a searchable review index or direct links when they reduce review effort. Distinguish shortcuts that prepare sample state from product navigation that must honor prerequisites. Opening a prepared scenario does not show that the ordinary product flow can reach it. Exercise natural entry separately, including unavailable destinations and their explanations when relevant.
+
+Map meaningful detail views, retained reviews, dialogs and pickers as well as their enclosing workspaces. Reaching a parent form does not establish the intended leaf destination, focus or return behavior. Use a compact table when it clarifies a broad redesign; a small study can record the same facts in prose.
+
+| Prototype destination/state | Product destination or owner | Classification | Prerequisite | Entry and return behavior | Disposition |
+| --- | --- | --- | --- | --- | --- |
+| Exact reference ID | Current route, component or workflow | Product destination, state of another destination, or simulated-only fixture | Source, selection or saved work needed | Intended focus and preserved return context | Retained, proposed, deferred or excluded; implementation/native evidence recorded separately |
+
+Keep prototype coverage and implementation status separate while implementation is in progress. A directory count may include sample states and is not a count of accepted product routes. Choose relevant state, viewport and theme combinations; distinguish structural checks, personally inspected renders and exercised transitions instead of treating a large matrix as proof of usability.
 
 ## Refinement record
 
@@ -53,11 +65,14 @@ These are evaluation scenarios, not evidence of executed agent tests. Use isolat
 | Short buttons beside taller search fields | Match outer heights and alignment within the row; preserve deliberate compact table actions and prevent flex shrink |
 | Owner requests visual options for further questions | Demonstrate consequential alternatives using comparable fixture/state; continue within delegated authority |
 | Owner returns tentative exported choices | Seed the next review with those preferences, retain alternatives and distinguish the feedback from final approval |
+| Feedback returned after a newer mockup revision | Identify the exact reviewed candidate separately from schema version; retain relevant variant, screen/state, appearance and app viewport context, including context attached to individual notes |
 | Reset after selecting alternatives and adding a note | Reset demo state according to its contract; retain review feedback and confirm export/persistence behavior |
 | Workflow proposal has polished but inert controls | Make the natural-entry main flow reach a visible outcome; exercise relevant alternate states and keyboard navigation |
 | Compact app preview inside a review toolbar | Measure the product viewport separately and inspect its smallest supported size; do not count the surrounding toolbar as app space |
 | Preview link differs from the reviewed download | Verify artifact identity and correct the handoff before claiming readiness |
 | Existing seven-view app, three proposed concepts | Inventory real destinations and detail states; map coverage without replacing behavior |
+| Review directory opens a prepared recovery scenario | Keep review access separate from product prerequisites; exercise the ordinary entry path before claiming reachability |
+| Parent workspace opens but its saved review has no direct route | Map the saved review as a meaningful leaf destination; record its entry, focus and return behavior without counting parent access as completion |
 | Curved inset highlight copied from navigation into cards | Keep linear navigation indicators straight; use an appropriate full border/surface on content selections, retain suitable rounding elsewhere |
 | Add palettes to an accepted mockup | Preserve the original effective palette/default and compare before/after rendering; alternatives are additive |
 | Explicit appearance selection after reload or system change | Follow the documented appearance contract, persist selection and handle storage failure without modifying product state |
