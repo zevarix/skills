@@ -1,0 +1,36 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Workflows",
+      "description": "Plan, execute, verify, and reflect on project work.",
+      "skills": [
+        "intake-workflow",
+        "app-design-workflow",
+        "next-workflow",
+        "focus-workflow",
+        "acceptance-testing",
+        "reflection-workflow"
+      ]
+    },
+    {
+      "title": "Engineering",
+      "description": "Review changes, maintain dependencies, and improve software quality and performance.",
+      "skills": [
+        "engineering-discipline",
+        "change-self-review",
+        "dependency-maintenance-engineering",
+        "performance-optimization"
+      ]
+    },
+    {
+      "title": "Learning & Continuity",
+      "description": "Build technical understanding and carry unfinished work between sessions.",
+      "skills": [
+        "technical-instructor",
+        "session-continuity"
+      ]
+    }
+  ]
+}
