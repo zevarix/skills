@@ -171,6 +171,11 @@ version indexed by skills.sh.
 
 When a skill needs executable tooling, start with Rust. Discuss any other language before adding it.
 
+## Sponsorship
+
+You can support ongoing development, maintenance, testing, and documentation
+through [GitHub Sponsors](https://github.com/sponsors/zevarix).
+
 ## License
 
 [MIT](LICENSE)
