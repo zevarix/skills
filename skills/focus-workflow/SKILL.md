@@ -14,6 +14,8 @@ Concentrate on the outcome that matters now. Focus narrows the current execution
 4. Complete the bounded result, including applicable regression checks, self-review, exact-candidate evidence, and authorized integration. If evidence invalidates the initial hypothesis, revise it rather than defending it.
 5. Record useful discoveries in the existing owning task. Defer distinct concerns only when they are not necessary to satisfy the agreed acceptance criteria. If a new concern is essential, bring it into scope through normal project ownership and decision rules.
 
+Use Engineering Discipline when available to keep the solution and process proportionate to current needs while preserving required behavior and adopted standards. Otherwise apply that judgment directly; no companion installation is required.
+
 When the focus target is verified, return to the overall objective using Next Workflow. Do not stop an authorized acceptance run after each focused fix. If blocked, identify the exact blocker and keep advancing independent safe work.
 
 Focus grants no new authority, does not waive tests, and is not an instruction to ignore material failures. A request to focus a discussion or investigation does not by itself authorize implementation.

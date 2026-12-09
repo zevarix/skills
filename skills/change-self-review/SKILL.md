@@ -22,6 +22,7 @@ Inspect the full diff that would land, including deletions, renames, and generat
 
 - Trace each requirement to the actual change. Look for missing behavior, changes that violate explicit exclusions, and unrelated changes. Then check the patch against repository conventions and existing caller contracts.
 - Follow affected paths through enough surrounding code, tests, or documentation to understand the consequences. Check failure handling, cleanup, existing data, permissions, and compatibility where the change touches them. Check the final diff for private or transient data.
+- Assess added abstractions, dependencies, configuration, and process against current needs. Prefer a simpler complete solution while preserving necessary safeguards and adopted standards. Use Engineering Discipline when available; apply this judgment directly otherwise.
 - Choose checks that could fail if the claim were wrong. Exercise the normal entry point and a relevant failure or regression case, then run the broader checks the project requires. For a documented command, try it in the appropriate test environment. Check local link targets in the working copy. For a user-visible behavior claim, verify it in the running product when available.
 - Review what the verification actually covers. Record failed and skipped checks and distinguish confirmed defects from plausible risks and missing evidence. Do not substitute a favorable result from an earlier candidate.
 
