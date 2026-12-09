@@ -14,6 +14,8 @@ Treat **Next** as a request to execute the next useful part of agreed work now. 
 3. **Verify and integrate.** Test changed behavior, review the diff, run relevant broader checks and read back consequential remote results. Apply implementation and merge authority already granted for this project. Authority comes from the current user and owning project; this skill grants none.
 4. **Report the result.** Briefly state what changed, what actually passed, what remains and the next concrete action. Distinguish local checks from CI, author review from independent review, and technical completion from outstanding human acceptance. Include revisions or links when useful.
 
+For partial work on GitHub, use neutral issue references such as `Refs #123`. Reserve [issue-closing keywords](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue) and automatic closure links for issues whose full acceptance criteria are satisfied. A negated sentence can still contain an active closing instruction; say that remaining work stays open instead. After merging, read back the affected issue states and correct unintended changes.
+
 ## Companion workflows
 
 Use these optional skills when available; otherwise apply the same judgment. Do not require installing other skills to complete ordinary work.
