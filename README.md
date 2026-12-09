@@ -15,6 +15,37 @@ Use Intake to establish the objective, App Design to explore and verify UI propo
 
 Combine workflows as needed; they are complementary, not mandatory gates. Dashed connectors indicate optional Focus support and feedback into Intake.
 
+## Engineering Discipline
+
+**As simple as possible, as complex as necessary.** Apply KISS, YAGNI, DRY, and
+Occam's razor to implementation and process. Reuse suitable existing capabilities,
+justify added machinery with current needs, and preserve complete requirements,
+readability, platform support, and adopted standards such as RCS where applicable.
+
+```sh
+npx skills add zevarix/skills --skill engineering-discipline --agent codex --copy
+```
+
+Try asking, “Use Engineering Discipline to review the proposed testing lab and
+identify which complexity is necessary.” The skill works independently and can
+be used during Intake, Next, Focus, or Change Self-Review.
+
+To make the principle a project default, add a short rule to the project's
+existing agent instructions, within its current ownership and approval rules:
+
+> Apply Engineering Discipline when designing, implementing, and reviewing work.
+> Prefer the simplest complete, correct, maintainable solution. Justify added
+> complexity with current requirements or concrete risks; preserve adopted
+> standards and required checks. Use the skill when available.
+
+Installing a skill makes it available; the adopting project's instructions
+establish its default use. No separate report or approval stage is required.
+The canonical source lives here; installed copies should be updated from it.
+
+[Read the skill](skills/engineering-discipline/SKILL.md), its
+[decision examples](skills/engineering-discipline/references/decision-examples.md),
+and [Ponytail attribution](skills/engineering-discipline/references/upstream-notice.md).
+
 ## Next Workflow
 
 Use `next` to resume an agreed development task. The workflow guides the agent through making progress, verifying the result, and reporting what remains within the authority you have granted.

@@ -22,6 +22,7 @@ Use these optional skills when available; otherwise apply the same judgment. Do 
 
 - **Intake Workflow:** establish or clarify the objective, references, and observable acceptance criteria. Preserve settled decisions; do not reopen intake on every continuation.
 - **Focus Workflow:** concentrate on a bounded defect or highest-value unresolved outcome without losing the overall goal.
+- **Engineering Discipline:** choose the simplest complete, maintainable solution; justify added machinery with current needs while preserving required behavior, adopted standards, and project checks.
 - **Acceptance Testing:** when the agreed objective is product acceptance, continue the actual product test–fix–retest cycle rather than stopping at individual passing builds or merges.
 - **Reflection Workflow:** at a meaningful milestone, compare the actual delivered result against the original objective, identify material gaps, and capture the smallest reusable improvement. Stop when the agreed scope is verified, rather than generating new work by default.
 - **Session Continuity:** preserve and reconcile an unfinished workstream at an execution or context boundary.

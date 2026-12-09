@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Discipline"
+  short_description: "Choose complete solutions with justified complexity"
+  default_prompt: "Use $engineering-discipline to choose a complete, maintainable approach and assess whether its complexity is justified."
