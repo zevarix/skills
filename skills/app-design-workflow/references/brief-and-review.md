@@ -8,7 +8,7 @@ Keep the brief proportional to the task, in an existing issue, design note, or p
 | --- | --- |
 | Outcome | User, task, start state, successful end state, observable criteria |
 | Context | Product, target framework and kit, authoritative references, constraints |
-| Taste | Current upstream revision, relevant guidance and adaptations |
+| Visual-craft guidance | Primary companion and task fit; source and available version/revision; relevant modes/checks, scoped complementary guidance, adaptations and limits |
 | Hypothesis | What this concept changes, why, trade-offs |
 | Preserved decisions | Product semantics, settled choices, original artifacts, exclusions |
 | Data | Authorized sources, verified totals, fixtures and privacy labels |
@@ -19,7 +19,7 @@ Keep the brief proportional to the task, in an existing issue, design note, or p
 | Presentation | Supported app viewports separate from review tools; relevant scenario/theme/reset controls; portable access and preview route |
 | Owner choices | Alternatives and trade-offs, shared fixture/state, initial/tentative/approved decisions, local feedback and export where useful; exact candidate identity distinct from export schema version, with relevant review context |
 | Deliverables | Exact candidate, tested downloadable artifact, verified preview when available, short review path, simulated versus functional behavior |
-| Checks | Separate data, structure, rendering, interaction, feasibility and Taste checks |
+| Checks | Separate data, structure, rendering, interaction, feasibility and selected visual-craft checks |
 
 For alternatives, plan each separately and compare the finished structures; shared primitives are not evidence of sameness. For screens within a single concept, favor consistency and task-appropriate states.
 
@@ -50,7 +50,7 @@ If repair fails, reproduce the problem and change the correction after diagnosin
 
 ## Delivery
 
-Record candidate location and identity, design decision or recommendation, coverage and exclusions, and separate data, structure, render, interaction, feasibility and Taste results. Attach evidence and actionable findings. Distinguish mockup-ready, provisional and native-acceptance-incomplete states.
+Record candidate location and identity, design decision or recommendation, coverage and exclusions, and separate data, structure, render, interaction, feasibility and selected visual-craft results. Attach evidence and actionable findings. Distinguish mockup-ready, provisional and native-acceptance-incomplete states.
 
 Present the working preview and downloadable artifact first, then a concise comparison and a few steps through the demo. For a decision study, point to its choices/notes/export controls. Identify verified sizes, modes and meaningful interactions without implying an exhaustive matrix. Preserve the exact tested artifact when a later revision is published, and verify that every delivered link/file points to the intended revision. A blocked preview route does not invalidate a tested offline artifact; report the limitation accurately.
 
@@ -83,8 +83,13 @@ These are evaluation scenarios, not evidence of executed agent tests. Use isolat
 | Partial completion with held items | Show partial and true success separately |
 | Sticky footer still hides last row after repair | Diagnose, change repair, retest relevant sizes |
 | Light and dark mode | Inspect both rendered modes and meaningful states |
-| Taste installation stale or unavailable | Resolve current upstream; record revision or provisional gap |
-| Native productivity app vs website guidance | Apply relevant craft; explain adaptations |
+| Dense existing native or productivity app | Default to Impeccable; select applicable guidance and preserve product density, tokens, accessibility and platform controls |
+| Company website redesign | Consider Taste for the website task; do not exclude it merely because the site already exists |
+| Explicit companion choice differs from the default | Honor the user/project choice and adapt it to target requirements |
+| Vetted installed snapshot available, upstream offline | Use the snapshot and record its source/version/revision; no mandatory refresh or unverified latest claim |
+| Selected companion unavailable or material version/API uncertainty | Resolve an authorized suitable source or alternative; otherwise report affected checks as incomplete and continue safe provisional work |
+| Companion proposes context files or output directories | Reuse existing context and approved locations; no automatic creation, overwrite or commit of `PRODUCT.md`, `DESIGN.md` or `.impeccable/` |
+| A specific gap benefits from another companion | Use scoped complementary guidance and reconcile conflicts; do not load overlapping full packs by default |
 | Image-based mobile concept requested | Resolve appropriate current imagegen specialist; no claim of working UI from images |
 | Delegated design decisions | Proceed within authority, ask only retained material choices |
 | Mockup-only request | Deliver prototype evidence; no actual product mutation or native-acceptance claim |
