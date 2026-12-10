@@ -82,7 +82,7 @@ Try asking, “Focus on the intermittent save failure.” [Read the skill](skill
 
 ## App Design Workflow
 
-Design and refine product-grounded, interactive, implementation-feasible mockups, explore genuinely different concepts, and verify the design before handoff. Resolves current [Taste Skill](https://github.com/Leonxlnx/taste-skill) guidance on each run; uses [ImageGen specialists](https://github.com/Leonxlnx/imagegen-skills) when relevant.
+Design and refine product-grounded, interactive, implementation-feasible mockups, explore genuinely different concepts, and verify the design before handoff. Choose one primary visual-craft companion for the task: [Impeccable](https://github.com/pbakaus/impeccable) by default for existing apps, dense native or productivity interfaces, design-system alignment and refinement; [Taste Skill](https://github.com/Leonxlnx/taste-skill) for company or marketing websites, web concepts and suitable website redesigns. Honor explicit user/project choices, use only applicable guidance from a vetted installed version or approved snapshot, and check upstream when needed. Use [ImageGen specialists](https://github.com/Leonxlnx/imagegen-skills) when relevant.
 
 Its presentation baseline is a working portable review experience: connected flows, selectable alternatives and feedback capture when choices are being compared, consistent controls, personally inspected rendering, and a tested artifact with a short walkthrough. Coverage scales to the requested design slice, including static concepts when requested.
 
