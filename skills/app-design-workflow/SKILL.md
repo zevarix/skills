@@ -102,6 +102,10 @@ Provide the artifact and source locations, design brief, decision or compared co
 
 Lead the user handoff with the tested, downloadable artifact and an opened, verified preview link when an authorized preview route is available. Give a short path through the main flow and a compact comparison of the choices; explain how to return feedback. Keep detailed evidence in a linked companion or owning issue, identifying the exact candidate and distinguishing passed, failed and untested checks. Verify that the linked/downloaded artifact is the reviewed version. If preview access is unavailable, deliver the portable file and state that limit; do not require new public hosting to finish a private review.
 
+When handing an approved design to implementers, link its exact revision and map each in-scope screen and meaningful state to the owning task. Alongside behavior, describe what a user must see, where and when. Include shared controls and existing areas that already look finished. Carry these checks into the parent completion criteria.
+
+When reviewing implementation, compare the approved view side by side with the same state in the running build. Inspect the whole window, including unchanged regions. Record each material difference, its effect on the task, and the fix or authorized adaptation. Before closing a redesign parent, have an independent reviewer inspect the paired evidence across the integrated flow. Keep it open for missing comparisons or unresolved differences, even when every child passed its functional checks.
+
 Use Acceptance Testing to qualify the actual built product on its required platforms. Prototype readiness does not establish native acceptance, grant implementation or release authority, or authorize changes to the real application.
 
 ## Attribution

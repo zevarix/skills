@@ -6,6 +6,7 @@ Use this as a compact configuration for a run, not a mandatory new project file 
 | --- | --- |
 | Objective | Product outcome and users served |
 | Owning scope | Repository/workspace, issue or equivalent task, current instructions and accepted design |
+| Approved design, when applicable | Reference revision, screens and states, intended hierarchy, supported sizes and appearances, approved adaptations and independent visual reviewer |
 | Candidate | Source revision; package, artifact or deployed test revision; installed/running version |
 | Platforms | Required OS versions, architectures, devices, distributions, browser/viewports or other environment variants |
 | Workflows | Primary end-to-end paths and required negative/recovery scenarios |
