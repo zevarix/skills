@@ -6,6 +6,7 @@ small request small; a diagram does not require a lesson plan or a new toolchain
 ## Contents
 
 - [Ground the explanation](#ground-the-explanation)
+- [Check a UI walkthrough](#check-a-ui-walkthrough)
 - [Establish diagram meaning before layout](#establish-diagram-meaning-before-layout)
 - [Choose the authoring format](#choose-the-authoring-format)
 - [Check the delivered result](#check-the-delivered-result)
@@ -38,6 +39,24 @@ Use consistent names from the product or source. Introduce unfamiliar terms when
 needed. Keep the main path easy to follow and put optional detail after it.
 Use current screenshots for UI explanations when useful; do not present invented
 screens as the application's actual interface.
+
+## Check a UI walkthrough
+
+1. Identify the build and audience the guide covers. Start where the reader
+   starts. Follow the rendered steps in order with safe examples, including a
+   likely recovery path. Check exact labels, prerequisites, visible results and
+   what changes or persists. For example, after clearing filters, check whether
+   a selected folder still limits the list and show how to restore all items.
+2. Compare the step and its illustration with the matching full application
+   window. Include the approved design for a redesign review. Teach the observed
+   route. Record unresolved product differences separately. Check other pages
+   using the same image or control, even when an older route still works.
+3. Retain accurate images. Replace misleading ones with privacy-safe captures or
+   remove them until available. Record provenance and any crop or redaction.
+   Check captions, alternative text, full-size links and legibility in the
+   rendered guide at intended widths. Make each step usable without the image.
+4. Distinguish application walkthroughs from page rendering checks. Name the
+   versions and platforms actually exercised and flag missing comparisons.
 
 ## Establish diagram meaning before layout
 

@@ -60,6 +60,11 @@ diagrams when it fits the project; retain the user's requested format and existi
 conventions. Keep editable source, verify meaning against current evidence, and
 inspect the actual rendered result before calling it visually checked.
 
+For UI walkthroughs, follow the instructions in the target build and check the
+published or previewed guide beside the corresponding screen. Use the
+[walkthrough checks](references/documentation-and-diagrams.md#check-a-ui-walkthrough)
+when controls move or screenshots change.
+
 ## Coach without withholding help
 
 - Prefer predictions, explanations of cause, flawed-claim analysis, and applying

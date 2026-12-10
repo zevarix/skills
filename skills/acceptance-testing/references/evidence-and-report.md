@@ -33,6 +33,16 @@ Status meanings:
 
 Associate evidence with the exact tested candidate. Use relevant timestamps, screenshot/state labels, commands, check results, output verification, traces and issue/PR references. Record actual measured performance and conditions, not just a subjective label. Treat a screenshot as visual evidence only after inspecting it. For a failure, retain enough information to reproduce, explain and verify the fix. Redact or restrict sensitive screenshots before sharing or storing outside the approved environment.
 
+## Comparing an approved design with the product
+
+Use the existing scenario row. Link the approved revision and view alongside the full-window capture for that same state, build, platform, size and appearance. A detail crop can explain a finding. Keep the full view available for context. Record who independently inspected the pairs and the integrated result.
+
+| Observation | Decision |
+| --- | --- |
+| Pause works, but it scrolls away while the approved progress panel keeps it visible | Pass the pause behavior if verified. Fail the placement check, link the finding and repeat the same scroll after correction. |
+| Compact mode uses a sheet as agreed for keyboard access | Cite the decision and check focus, return and access to results before accepting the adaptation. |
+| Only a completed view exists for a running-state reference | Mark the comparison untested or blocked and identify the missing evidence. |
+
 ## Finding record
 
 - Scenario and platform/build; expected and observed result; material user impact.

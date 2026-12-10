@@ -15,6 +15,7 @@ Keep the brief proportional to the task, in an existing issue, design note, or p
 | System | Tokens, typography, density, shared control heights/alignment, deliberate compact exceptions, semantic statuses, component-specific selection geometry, theme, accessibility |
 | Appearance contract | Approved baseline identity, palette sources, initial default and mode, explicit/system behavior, persistence, fallback |
 | Screens and transitions | Actual destination and state inventory; coverage/exclusions; navigation, controls, feedback, reset, partial/failure/recovery and true success |
+| Implementation handoff | Approved revision and state, owning task, visible priority and placement, compact behavior, expected action and result |
 | Feasibility | Existing / Composition / Extension / Unverified mapping |
 | Presentation | Supported app viewports separate from review tools; relevant scenario/theme/reset controls; portable access and preview route |
 | Owner choices | Alternatives and trade-offs, shared fixture/state, initial/tentative/approved decisions, local feedback and export where useful; exact candidate identity distinct from export schema version, with relevant review context |
@@ -92,5 +93,6 @@ These are evaluation scenarios, not evidence of executed agent tests. Use isolat
 | A specific gap benefits from another companion | Use scoped complementary guidance and reconcile conflicts; do not load overlapping full packs by default |
 | Image-based mobile concept requested | Resolve appropriate current imagegen specialist; no claim of working UI from images |
 | Delegated design decisions | Proceed within authority, ask only retained material choices |
+| Stop works from the footer but the approved running view places it beside progress | Credit safe stopping separately. Compare both running views, record whether Stop remains discoverable while scrolling and resolve the placement before accepting the design. |
 | Mockup-only request | Deliver prototype evidence; no actual product mutation or native-acceptance claim |
 
