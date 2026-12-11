@@ -1,0 +1,4 @@
+interface:
+  display_name: "Formal Verification"
+  short_description: "Prove code properties and check the limits of a proof"
+  default_prompt: "Use $formal-verification to prove the bounds check, test the proof against a faulty version, and explain what remains unverified."

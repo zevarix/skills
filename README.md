@@ -122,6 +122,23 @@ npx skills add zevarix/skills --skill performance-optimization --agent codex --c
 
 Try asking, “Use Performance and Optimization to investigate why this operation slows down as the workload grows.” [Read the skill](skills/performance-optimization/SKILL.md).
 
+## Formal Verification
+
+Check a precise claim about software behavior. Verify which inputs a function
+accepts, what it returns and whether the proof reaches the boundaries that
+matter. The skill includes a runnable Rust example with Kani. You can use the
+workflow with other verification tools.
+
+```sh
+npx skills add zevarix/skills --skill formal-verification --agent codex --copy
+```
+
+Try asking, “Prove that our parser accepts an exact fit and rejects a table
+that extends past the buffer. Show me how you checked the proof.”
+
+[Read the skill](skills/formal-verification/SKILL.md) or
+[try the Kani example](skills/formal-verification/references/kani.md).
+
 ## Dependency Maintenance Engineering
 
 Review a Dependabot queue or process updates within your project's existing permissions. The skill checks resolved versions, relevant CI jobs, and any authorized rollout.

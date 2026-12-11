@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 784" width="600" height="784" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 856" width="600" height="856" role="img" aria-labelledby="title description">
   <title id="title">Zevarix Skills workflow map</title>
-  <desc id="description">A typical product development flow from Intake to App Design, Next, Acceptance Testing and Reflection, with feedback to Intake. Focus supports Next and Acceptance Testing as needed. Four independent specialist skills support the work: Performance Optimization, Change Self-Review, Dependency Maintenance Engineering and Technical Instructor. Engineering Discipline guides implementation and process across every phase, favoring the simplest complete solution while preserving required standards. Session Continuity preserves unfinished work across every phase. These workflows are complementary, not mandatory gates.</desc>
+  <desc id="description">A typical product development flow from Intake to App Design, Next, Acceptance Testing and Reflection, with feedback to Intake. Focus supports Next and Acceptance Testing as needed. Five independent specialist skills cover performance optimization, change self-review, dependency maintenance engineering, technical instruction and formal verification. Engineering Discipline guides implementation and process across every phase, favoring the simplest complete solution while preserving required standards. Session Continuity preserves unfinished work across every phase. These workflows are complementary, not mandatory gates.</desc>
   <style>
     svg { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color-scheme: light dark; }
     .canvas { fill: #ffffff; }
@@ -31,7 +31,7 @@
       <path class="arrow" d="M0 0 L7 3.5 L0 7 Z"/>
     </marker>
   </defs>
-  <rect class="canvas" width="600" height="784" rx="14"/>
+  <rect class="canvas" width="600" height="856" rx="14"/>
 
   <!-- Typical development flow; dashed feedback and support are optional. -->
   <text class="section" x="238" y="29" text-anchor="middle">Product development</text>
@@ -106,16 +106,21 @@
       <text class="name" x="135" y="31">Technical Instructor</text>
       <text class="detail" x="135" y="52">Teach, coach and review learning</text>
     </g>
+    <g transform="translate(24 642)">
+      <rect class="card" width="552" height="60" rx="10"/>
+      <text class="name" x="276" y="24">Formal Verification</text>
+      <text class="detail" x="276" y="45">Prove a property and test the limits of the proof</text>
+    </g>
   </g>
 
   <!-- Shared guidance and continuity apply across every phase. -->
-  <g transform="translate(24 644)" text-anchor="middle">
+  <g transform="translate(24 716)" text-anchor="middle">
     <rect class="shared" width="552" height="70" rx="10"/>
     <text class="name" x="276" y="22">Engineering Discipline</text>
     <text class="detail" x="276" y="43">Choose the simplest complete solution</text>
     <text class="small" x="276" y="61">Guidance across every phase</text>
   </g>
-  <g transform="translate(24 728)" text-anchor="middle">
+  <g transform="translate(24 800)" text-anchor="middle">
     <rect class="shared" width="552" height="48" rx="10"/>
     <text class="name" x="276" y="19">Session Continuity</text>
     <text class="detail" x="276" y="37">Preserve unfinished work across every phase</text>
