@@ -64,6 +64,7 @@ These are evaluation scenarios, not evidence of executed agent tests. Use isolat
 | Three concepts are one recolored layout | Identify sameness; revise or label palette exploration |
 | Related screens within one app | Preserve coherent shell, controls and tokens |
 | Short buttons beside taller search fields | Match outer heights and alignment within the row; preserve deliberate compact table actions and prevent flex shrink |
+| A toolbar select looks half as tall as adjacent buttons in Safari despite shared CSS | Measure the controls themselves and inspect their painted edges. Recheck the longest option at enlarged zoom, open the picker and change the selection. Keep Safari verification open if only Playwright WebKit ran. |
 | Owner requests visual options for further questions | Demonstrate consequential alternatives using comparable fixture/state; continue within delegated authority |
 | Owner returns tentative exported choices | Seed the next review with those preferences, retain alternatives and distinguish the feedback from final approval |
 | Feedback returned after a newer mockup revision | Identify the exact reviewed candidate separately from schema version; retain relevant variant, screen/state, appearance and app viewport context, including context attached to individual notes |
