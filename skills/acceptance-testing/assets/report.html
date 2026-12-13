@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-$digest'; base-uri 'none'; form-action 'none'">
+<title>$title</title>
+<style>$style</style>
+</head>
+<body data-report="$report">
+<nav aria-label="Contents">$nav</nav>
+<div class="review" hidden>
+  <span>Open a screenshot to pin a note or mark an area.</span>
+  <button id="rv-all">All notes</button>
+  <button class="export primary">Export notes</button>
+</div>
+<main>$body</main>
+<dialog id="rv-view" aria-labelledby="rv-title">
+  <header>
+    <div class="identity">
+      <small id="rv-section"></small>
+      <strong id="rv-title"></strong>
+    </div>
+    <div class="tools">
+      <button id="rv-prev" aria-label="Previous screenshot" title="Previous screenshot (left arrow)">←</button>
+      <span id="rv-position"></span>
+      <button id="rv-next" aria-label="Next screenshot" title="Next screenshot (right arrow)">→</button>
+      <button id="rv-zoom">100%</button>
+      <button id="rv-close" autofocus>Close</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <div class="stage">
+      <div class="frame" hidden>
+        <img id="rv-image" draggable="false" tabindex="0" role="button" aria-label="Click to pin or drag to mark an area. Press Enter for a pin at the center, then Alt and an arrow key to adjust.">
+        <div id="rv-pins"></div>
+        <div id="rv-preview" class="area current" hidden></div>
+      </div>
+      <span id="rv-loading" role="status"></span>
+    </div>
+    <aside>
+      <div class="panel">
+        <small id="rv-size"></small>
+        <p id="rv-hint">Click to pin a note or drag a box around an area.</p>
+        <div id="rv-editor" hidden>
+          <label for="rv-text" id="rv-label"></label>
+          <textarea id="rv-text" rows="4" placeholder="What did you notice?"></textarea>
+          <small id="rv-help">Move the pin with Alt + arrow keys.</small>
+          <div class="tools">
+            <button id="rv-delete">Delete</button>
+            <button class="primary" id="rv-done" title="Ctrl or Command + Enter">Done</button>
+          </div>
+        </div>
+        <strong id="rv-count"></strong>
+        <div id="rv-list"></div>
+      </div>
+      <footer>
+        <small id="rv-storage" role="status"></small>
+        <button class="export primary">Export notes</button>
+      </footer>
+    </aside>
+  </div>
+</dialog>
+<dialog id="rv-summary" aria-labelledby="rv-heading">
+  <header>
+    <strong id="rv-heading"></strong>
+    <button id="rv-back">Close</button>
+  </header>
+  <div class="panel">
+    <div id="rv-index"></div>
+    <div id="rv-output" hidden>
+      <p>Share this file or paste the text into your chat. It includes the screenshot references and pin locations. The images stay on your device.</p>
+      <textarea readonly aria-label="All notes as JSON" rows="10"></textarea>
+    </div>
+    <small id="rv-status" role="status"></small>
+    <div class="tools">
+      <button id="rv-copy">Copy notes</button>
+      <button class="primary" id="rv-download">Download JSON</button>
+    </div>
+  </div>
+</dialog>
+<script>$script</script>
+</body>
+</html>

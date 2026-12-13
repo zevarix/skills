@@ -1,0 +1,31 @@
+# {{Product}} · {{Review date}}
+
+## {{One sentence describing what works and what remains open}}
+
+**{{Ticket, campaign or full}} · {{Pass at the stated level / Not ready / Qualification incomplete}}**
+
+{{Decision under review, scope, exclusions and main risk.}}
+
+| Candidate | Environment | Evidence |
+| --- | --- | --- |
+| {{Revision and running build}} | {{Platform, configuration and workload}} | {{Artifact hash or private receipt link}} |
+
+### {{Ticket or workflow}} · {{User outcome}}
+
+**{{Pass / Fail / Blocked / Untested / N/A}}** — {{What the user did, what they expected and what happened; explain any N/A or missing evidence.}}
+
+{{Build and conditions for these screenshots. Identify any older comparison explicitly.}}
+
+[Before](screens/before.png) · [After](screens/after.png) · [Recovery](screens/recovery.png)
+
+{{What you verified independently, including output, recovery or interaction checks. Link supporting evidence.}}
+
+{{What was reused and why it still applies. Identify gaps and any open finding.}}
+
+### Remaining findings and next decision
+
+{{Fixed and reverified findings with issue/evidence links; unresolved defects, blocked or untested checks, approved exclusions and remaining authority gates.}}
+
+{{What needs to happen next, who owns it and what evidence would resolve it. For a campaign, include the integrated-build check and cleanup. For full acceptance, account for every required platform and distribution.}}
+
+Open a screenshot to place a pin or draw a box. Add a comment, choose **Done**, then use **Export** to return your notes before leaving.

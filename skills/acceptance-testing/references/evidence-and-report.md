@@ -43,6 +43,12 @@ Use the existing scenario row. Link the approved revision and view alongside the
 | Compact mode uses a sheet as agreed for keyboard access | Cite the decision and check focus, return and access to results before accepting the adaptation. |
 | Only a completed view exists for a running-state reference | Mark the comparison untested or blocked and identify the missing evidence. |
 
+## Interactive screenshot report
+
+Keep one Markdown report beside the original full-resolution evidence. Use the selected level's final report below. Give the run a title, a short summary, a scope and verdict, then sections by ticket or workflow. Link the exact build, checks and receipts near each result. State which evidence was reused and why. End with unresolved risks and the next decision. Keep private paths and captures local.
+
+Use the [offline screenshot review guide](screenshot-review.md) and optional [report template](../assets/acceptance-report.md.in) to build and check the gallery, hand it to a reviewer and trace each returned point or box to a finding. Keep the original report unchanged after handoff. If rendering is unavailable, provide the written report with links and state the limitation.
+
 ## Finding record
 
 - Scenario and platform/build; expected and observed result; material user impact.

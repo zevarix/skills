@@ -68,6 +68,13 @@ jobs:
               print(f"Validated {skill.name}")
           check_links(Path("README.md"), Path("."))
           PY
+      - name: Regression-test acceptance reports
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          uv run --no-project --python 3.12 --with markdown-it-py==4.3.0 --with playwright==1.66.0 python -m playwright install --with-deps chromium
+          uv run --no-project --python 3.12 --with markdown-it-py==4.3.0 --with playwright==1.66.0 python -m unittest discover -s tests -p 'test_acceptance_report.py' -v
       - name: Install and verify Codex discovery
         shell: bash
         env:

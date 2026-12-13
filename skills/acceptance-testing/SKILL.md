@@ -1,6 +1,6 @@
 ---
 name: acceptance-testing
-description: Use when planning, running or resuming product acceptance testing for a ticket, a campaign of related changes, a native app, an end-to-end user journey or an explicitly requested full application or release-candidate qualification.
+description: Use when planning, running or resuming product acceptance testing, preparing a visual acceptance report, or reviewing pinned screenshot feedback. Covers tickets, campaigns, native apps, end-to-end journeys and explicitly requested full application or release qualification.
 ---
 
 # Acceptance Testing
@@ -84,6 +84,8 @@ Before closing a redesign parent, reconcile the integrated build against the app
 Do not weaken criteria, mark unavailable platforms as passed, dismiss a reproducible defect as external without evidence, or count an uninspected screenshot as a visual pass. A material deferral or changed criterion requires the applicable owner decision and a transparent revised scope. A technical acceptance recommendation is not owner approval, production authorization or release permission.
 
 ## 6. Continue or checkpoint
+
+For acceptance that produces screenshots, deliver a private [interactive screenshot report](references/screenshot-review.md) alongside the written results when the environment permits. Verify the gallery and note export before handoff. Keep the scope at the selected level. Match returned pins and boxes to the original evidence, account for every note ID and investigate each observation before changing a verdict.
 
 Continue substantial useful work within this authorized execution turn. Do not pause for routine decisions or request approval already granted for this exact scope. Interrupt the user only when a genuine blocker, material product choice, required authority, or unsafe/irreversible action cannot be resolved independently; first finish other independent safe work.
 
