@@ -2,10 +2,47 @@
 
 Turn a Markdown report and original screenshots into a local review gallery. A reviewer can mark a point or a region and return one JSON file. The screenshots stay in the report folder. The viewer runs in a browser without a server, an account or an AI agent.
 
+## Try the example (no agent required)
+
+The [worked example](../assets/example/review.md) uses original screenshots from a tiny demonstration app, not private acceptance evidence. If you already installed or downloaded the complete skill directory, open [review.html](../assets/example/review.html) from that local copy. Open a screenshot, click or drag a box, write a note, and export it.
+
+To obtain the files and regenerate the gallery from scratch, install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/) (or use Python below). Run these commands from a folder where you want a new checkout:
+
+~~~sh
+git clone https://github.com/zevarix/skills.git
+cd skills/skills/acceptance-testing
+uv run scripts/report.py assets/example/review.md -o regenerated.html
+~~~
+
+Open assets/example/regenerated.html in your browser using your file manager. The existing review.html remains unchanged. No server, agent installation or account is needed. The screenshots and source Markdown must stay alongside the generated HTML.
+
+Without uv, Python 3.10+ works too. In your chosen Python environment run:
+
+~~~sh
+python -m pip install "markdown-it-py>=4,<5"
+python scripts/report.py assets/example/review.md -o regenerated-python.html
+~~~
+
+Open assets/example/regenerated-python.html. On systems where the Python launcher is named python3, use that name instead. For a private run, make a separate evidence directory outside the public repository. From the checkout location above, for example:
+
+~~~sh
+mkdir ../../../private-acceptance-review
+cp assets/acceptance-report.md.in ../../../private-acceptance-review/review.md
+mkdir ../../../private-acceptance-review/screens
+~~~
+
+Edit review.md, place the authorized original captures in screens, and replace or remove the example screenshot links. When the report is complete, run:
+
+~~~sh
+uv run scripts/report.py ../../../private-acceptance-review/review.md
+~~~
+
+Open review.html inside the private evidence directory. If you chose Python instead of uv, use python scripts/report.py with the same input path. Do not replace the public example or its screenshots.
+
 ## Make a report
 
 1. Copy the entire [Acceptance Testing skill](../SKILL.md) directory, including `scripts` and `assets`. Work from that directory. The generator uses Python 3.10+ with `markdown-it-py` 4.x.
-2. Copy the [starter](../assets/acceptance-report.md.in) into a private evidence folder as `review.md`, or use your existing Markdown report. Replace the brace fields. Repeat the workflow section as needed. Give each capture a descriptive caption, its actual build and the conditions it shows. Label any older comparison.
+2. Copy the [starter](../assets/acceptance-report.md.in) into a private evidence folder as `review.md`, or use your existing Markdown report. Replace the brace fields. Use Pass, Fail, Blocked, Untested or N/A per workflow; use the final report verdicts for the overall decision. See the [status definitions and coverage requirements](evidence-and-report.md#scenario-matrix). Repeat the workflow section as needed. Give each capture a descriptive caption, its actual build and the conditions it shows. Label any older comparison.
 3. Replace the sample links with the original PNG, JPEG or WebP files under that folder. Remove unused links. Put each group of screenshot links in its own paragraph with spaces or middle dots between links. Standalone Markdown images work too. Use a title, a level-two summary and level-three headings for navigation.
 
 ```markdown

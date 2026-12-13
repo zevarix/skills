@@ -2,7 +2,7 @@
 
 ## {{One sentence describing what works and what remains open}}
 
-**{{Ticket, campaign or full}} · {{Verdict}}**
+**{{Ticket, campaign or full}} · {{Pass at the stated level / Not ready / Qualification incomplete}}**
 
 {{Decision under review, scope, exclusions and main risk.}}
 
@@ -12,7 +12,7 @@
 
 ### {{Ticket or workflow}} · {{User outcome}}
 
-**{{Result}}** — {{What the user did, what they expected and what happened.}}
+**{{Pass / Fail / Blocked / Untested / N/A}}** — {{What the user did, what they expected and what happened; explain any N/A or missing evidence.}}
 
 {{Build and conditions for these screenshots. Identify any older comparison explicitly.}}
 
@@ -22,8 +22,10 @@
 
 {{What was reused and why it still applies. Identify gaps and any open finding.}}
 
-### Next decision
+### Remaining findings and next decision
 
-{{What needs to happen next, who owns it and what evidence would resolve it.}}
+{{Fixed and reverified findings with issue/evidence links; unresolved defects, blocked or untested checks, approved exclusions and remaining authority gates.}}
+
+{{What needs to happen next, who owns it and what evidence would resolve it. For a campaign, include the integrated-build check and cleanup. For full acceptance, account for every required platform and distribution.}}
 
 Open a screenshot to place a pin or draw a box. Add a comment, choose **Done**, then use **Export** to return your notes before leaving.
