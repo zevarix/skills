@@ -94,13 +94,13 @@ Try asking, “Use App Design Workflow to explore three different download workf
 
 ## Acceptance Testing
 
-Operate the real product, inspect rendered states, fix authorized findings, and verify the final candidate end to end.
+Verify each ticket on its merged build, then check how related changes work together once per campaign. Run full application acceptance or release qualification only on explicit request.
 
 ```sh
 npx skills add zevarix/skills --skill acceptance-testing --agent codex --copy
 ```
 
-Try asking, “Use Acceptance Testing to qualify the current build and resolve actionable findings within existing authority.” [Read the skill](skills/acceptance-testing/SKILL.md).
+Try asking, “Use Acceptance Testing to verify this fix and its direct regressions on the merged build.” [Read the skill](skills/acceptance-testing/SKILL.md).
 
 ## Reflection Workflow
 

@@ -4,7 +4,7 @@ Use existing issue, PR, test result or artifact records rather than duplicating 
 
 ## Scenario matrix
 
-For every required platform/distribution, select applicable scenarios from the following coverage. Add project-specific requirements; explain any non-applicable category. Test requirements and actual results are separate.
+Choose scenarios for the [selected acceptance level](../SKILL.md) and every explicitly required platform and distribution. Use these questions to identify risk. An individual ticket does not need a row for every unrelated workflow. Explain any required check judged inapplicable.
 
 | Coverage | Questions to answer |
 | --- | --- |
@@ -17,7 +17,7 @@ For every required platform/distribution, select applicable scenarios from the f
 | Install and upgrade | Is the intended artifact qualified? Does an authorized update preserve compatible state and work? |
 | Regression and review | Do the relevant automated checks and required exact-candidate reviews pass? |
 
-For each scenario record a concise row:
+Record each scenario once. Mark evidence as **new** or **reused**. For reuse, link the original result under its actual revision and explain why intervening changes leave it valid. Never report a reused result as a fresh pass on a later build.
 
 | ID / scenario | Platform + artifact/revision | Fixture and initial state | Expected vs observed | Status | Evidence / finding |
 | --- | --- | --- | --- | --- | --- |
@@ -53,7 +53,13 @@ Use the existing scenario row. Link the approved revision and view alongside the
 
 ## Final acceptance report
 
-**Objective:** agreed scope and acceptance standard.
+**Objective** — State the level, decision, scope and risks that determined coverage.
+
+| Level | What the report must show |
+| --- | --- |
+| Ticket | Issue and PR or equivalent, exact merged revision and running artifact, focused native results, independent output and recovery checks where applicable, evidence links and limitations |
+| Campaign | Links to each ticket result, integrated build and interaction checks, reused and repeated checks with reasons, measured performance changes, regressions and their disposition, remaining release risks, cleanup and whether to request full acceptance |
+| Full | Exact final artifacts, requested matrix, results and gaps per platform and distribution, and any separate release decisions still needed |
 
 **Candidate:** exact source and delivered artifact identifiers; platform/distribution matrix and configuration.
 
@@ -65,7 +71,7 @@ Use the existing scenario row. Link the approved revision and view alongside the
 
 **Verdict:**
 
-- **Ready for product acceptance:** all agreed applicable criteria are evidenced on the final candidate across the required environments. This is a technical recommendation, not public release or owner approval.
+- **Pass at the stated level** — All applicable criteria have evidence for the required builds and environments. Name the level. A ticket or campaign pass makes no claim of full qualification. No verdict grants release or publication authority.
 - **Not ready:** a material acceptance defect remains.
 - **Qualification incomplete:** necessary evidence is absent, unavailable or not yet collected. If material defects also remain, report both facts.
 
