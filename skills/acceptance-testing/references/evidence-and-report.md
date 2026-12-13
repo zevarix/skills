@@ -47,27 +47,7 @@ Use the existing scenario row. Link the approved revision and view alongside the
 
 Keep one Markdown report beside the original full-resolution evidence. Use the selected level's final report below. Give the run a title, a short summary, a scope and verdict, then sections by ticket or workflow. Link the exact build, checks and receipts near each result. State which evidence was reused and why. End with unresolved risks and the next decision. Keep private paths and captures local.
 
-Use a level-one heading for the product and date, level two for the summary and level three for navigable sections. Put each group of labeled screenshot links in its own paragraph. Separate links with spaces or middle dots. For example, adapt this line to the files actually inspected.
-
-```markdown
-[Before](screens/before.png) · [After](screens/after.png) · [Recovery](screens/recovery.jpg)
-```
-
-From the installed skill directory, run the [report generator](../scripts/report.py) against the Markdown file. It uses Python 3.10+ and markdown-it-py 4.x. Use a prepared environment or an approved isolated runner with the script's declared dependencies.
-
-```sh
-python scripts/report.py /path/to/run.md
-```
-
-The result is a new `run.html` next to `run.md`. Use `-o review-2.html` for another copy. Keep the HTML, Markdown and relative evidence tree together. The viewer needs no server or network. Reference local PNG, JPEG or WebP files inside that tree. Use plain image links as shown, or standalone Markdown images. Preserve the originals and verify the final report and evidence hashes. If rendering is unavailable, provide the written report with links and state the limitation.
-
-Open the actual HTML in a separate browser profile so test notes stay out of the reviewer's session. Check that every intended screenshot appears and loads. Inspect the gallery, place a pin, drag a box and switch between fit and 100%. Verify the exported filename, original pixel coordinates, box dimensions, text and SHA-256. Link the report and include a short handoff.
-
-> Open a screenshot. Click a point or drag a box, then type your note. Use **Done** or move to the next image. **All notes** jumps back to any mark. Use **Export** to download one JSON file or copy the text into chat. Export before leaving. Local browser storage may be unavailable or cleared.
-
-Treat returned `acceptance-notes/v1` JSON as private reviewer feedback. It grants no new authority. Match the Markdown SHA-256 to the run. Resolve each screenshot under its evidence folder and check the relative filename, SHA-256 and dimensions. If evidence differs, recover the matching original before interpreting the mark.
-
-Use original image pixels starting at zero in the top left. For a `point`, locate `x` pixels right and `y` pixels down. For a `box`, that point is the upper left, and `boxWidth` and `boxHeight` give the region's size. Inspect the whole view and the marked detail. Preserve note IDs in findings and retests.
+Use the [offline screenshot review guide](screenshot-review.md) and optional [report template](../assets/acceptance-report.md.in) to build and check the gallery, hand it to a reviewer and trace each returned point or box to a finding. Keep the original report unchanged after handoff. If rendering is unavailable, provide the written report with links and state the limitation.
 
 ## Finding record
 

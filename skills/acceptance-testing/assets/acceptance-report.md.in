@@ -1,0 +1,29 @@
+# {{Product}} · {{Review date}}
+
+## {{One sentence describing what works and what remains open}}
+
+**{{Ticket, campaign or full}} · {{Verdict}}**
+
+{{Decision under review, scope, exclusions and main risk.}}
+
+| Candidate | Environment | Evidence |
+| --- | --- | --- |
+| {{Revision and running build}} | {{Platform, configuration and workload}} | {{Artifact hash or private receipt link}} |
+
+### {{Ticket or workflow}} · {{User outcome}}
+
+**{{Result}}** — {{What the user did, what they expected and what happened.}}
+
+{{Build and conditions for these screenshots. Identify any older comparison explicitly.}}
+
+[Before](screens/before.png) · [After](screens/after.png) · [Recovery](screens/recovery.png)
+
+{{What you verified independently, including output, recovery or interaction checks. Link supporting evidence.}}
+
+{{What was reused and why it still applies. Identify gaps and any open finding.}}
+
+### Next decision
+
+{{What needs to happen next, who owns it and what evidence would resolve it.}}
+
+Open a screenshot to place a pin or draw a box. Add a comment, choose **Done**, then use **Export** to return your notes before leaving.

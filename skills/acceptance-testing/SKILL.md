@@ -85,7 +85,7 @@ Do not weaken criteria, mark unavailable platforms as passed, dismiss a reproduc
 
 ## 6. Continue or checkpoint
 
-For acceptance that produces screenshots, deliver a private [interactive screenshot report](references/evidence-and-report.md#interactive-screenshot-report) alongside the written results when the environment permits. Verify the gallery and note export before handoff. Keep the scope at the selected level. If the reviewer sends notes back, match each pin to the original evidence and investigate the observation before changing a verdict.
+For acceptance that produces screenshots, deliver a private [interactive screenshot report](references/screenshot-review.md) alongside the written results when the environment permits. Verify the gallery and note export before handoff. Keep the scope at the selected level. Match returned pins and boxes to the original evidence, account for every note ID and investigate each observation before changing a verdict.
 
 Continue substantial useful work within this authorized execution turn. Do not pause for routine decisions or request approval already granted for this exact scope. Interrupt the user only when a genuine blocker, material product choice, required authority, or unsafe/irreversible action cannot be resolved independently; first finish other independent safe work.
 

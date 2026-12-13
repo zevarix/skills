@@ -96,7 +96,7 @@ Try asking, “Use App Design Workflow to explore three different download workf
 
 Verify each ticket on its merged build, then check how related changes work together once per campaign. Run full application acceptance or release qualification only on explicit request.
 
-For visual reviews, [turn a Markdown report into a private HTML gallery](skills/acceptance-testing/references/evidence-and-report.md#interactive-screenshot-report). Reviewers can pin comments to points or draw boxes around screenshot details and export all their notes together.
+For visual reviews, use the [offline screenshot review guide](skills/acceptance-testing/references/screenshot-review.md) and [copyable report template](skills/acceptance-testing/assets/acceptance-report.md.in). Turn Markdown and screenshots into a private HTML gallery. Reviewers can pin comments or draw boxes and return one JSON file. The guide also covers matching feedback to the original evidence and tracking each finding. You can use this supplement in any project without an AI agent.
 
 ```sh
 npx skills add zevarix/skills --skill acceptance-testing --agent codex --copy
