@@ -137,6 +137,30 @@ header { justify-content: space-between; border-bottom: 1px solid var(--line); p
   background: #15548c12;
 }
 .area.current { outline-color: #ffcb58; box-shadow: 0 0 0 3px #1b2028; background: #ffcb5814 }
+.handle {
+  position: absolute;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  pointer-events: auto;
+  touch-action: none;
+}
+.handle::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: #ffcb58;
+  border: 2px solid #1b2028;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px white;
+}
+/* Separate the hit targets when a small selection shrinks in Fit. */
+.handle:is(.nw,.ne) { top: min(-12px, 50% - 24px) }
+.handle:is(.sw,.se) { bottom: min(-12px, 50% - 24px) }
+.handle:is(.nw,.sw) { left: min(-12px, 50% - 24px) }
+.handle:is(.ne,.se) { right: min(-12px, 50% - 24px) }
+.handle:is(.nw,.se) { cursor: nwse-resize }
+.handle:is(.ne,.sw) { cursor: nesw-resize }
 #rv-help { margin-bottom: .5rem }
 .pin {
   position: absolute;

@@ -88,6 +88,8 @@ Gallery numbers follow report order. Open a screenshot and press **G** outside a
 
 Click a point or drag around a region, type your note and choose **Done**. Use **All notes** to revisit a mark. With the image focused, Enter places a center pin. Alt and the arrow keys adjust the active mark by one pixel, or ten with Shift.
 
+To resize a saved box, select its number or its entry in the notes list. Drag a yellow corner in Fit or 100% and release to save. Press Escape during the drag to cancel. With the note selected, Ctrl + Alt + arrow keys adjust the right or bottom edge by one original pixel. Add Shift for ten. Dragging on an empty area starts a new note.
+
 Choose **Export** and download the JSON or copy the text before leaving. Browser storage can be cleared or unavailable. The export includes your words, image names and locations, section titles, dimensions and checksums. Send it privately to the report owner.
 
 ## Turn notes into findings

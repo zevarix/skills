@@ -142,6 +142,15 @@
         const area = document.createElement('div');
         area.className = n === selected ? 'area current' : 'area';
         positionBox(area, n);
+        if (n === selected) {
+          for (const corner of ['nw', 'ne', 'sw', 'se']) {
+            const handle = document.createElement('span');
+            handle.className = 'handle ' + corner;
+            handle.title = 'Drag to resize, Escape to cancel';
+            handle.onpointerdown = event => beginDrag(event, corner);
+            area.append(handle);
+          }
+        }
         marks.append(area);
       }
       const pin = document.createElement('button');
@@ -165,11 +174,14 @@
       byId('note-action').textContent = notes.includes(selected) ? 'Delete' : 'Cancel';
       byId('help').textContent = !text.value.trim() && notes.includes(selected)
         ? 'The previous text stays saved until you delete this note.'
-        : 'Move the ' + (selected.boxWidth ? 'box' : 'pin') + ' with Alt + arrow keys.';
+        : selected.boxWidth
+          ? 'Drag a corner to resize. Escape cancels. Alt + arrows move. Ctrl + Alt + arrows resize.'
+          : 'Move the pin with Alt + arrow keys.';
     }
   }
 
   function select(n) {
+    cancelDrag();
     selected = n;
     text.value = n ? n.note : '';
     draw();
@@ -191,8 +203,9 @@
     const width = image.naturalWidth, height = image.naturalHeight;
     const x = Math.max(0, Math.min(width - 1, Math.floor((event.clientX - rect.left) / rect.width * width)));
     const y = Math.max(0, Math.min(height - 1, Math.floor((event.clientY - rect.top) / rect.height * height)));
-    if (!start || Math.hypot(event.clientX - start.left, event.clientY - start.top) < 5) {
-      return {x: start?.x ?? x, y: start?.y ?? y};
+    if (!start) return {x, y};
+    if (!start.corner && Math.hypot(event.clientX - start.left, event.clientY - start.top) < 5) {
+      return {x: start.x, y: start.y};
     }
     // Include both endpoint pixels, regardless of drag direction.
     return {x: Math.min(start.x, x), y: Math.min(start.y, y), width, height,
@@ -202,11 +215,18 @@
     start = null;
     preview.hidden = true;
   }
-  image.onpointerdown = event => {
-    if (!event.isPrimary || event.button !== 0) return;
+  function beginDrag(event, corner) {
+    if (start || !event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
     image.setPointerCapture(event.pointerId);
-    start = {...markAt(event), left: event.clientX, top: event.clientY, pointer: event.pointerId};
-  };
+    // Anchor the opposite pixel, even when the dragged corner crosses it.
+    const anchor = corner ? {
+      x: selected.x + (corner.endsWith('w') ? selected.boxWidth - 1 : 0),
+      y: selected.y + (corner.startsWith('n') ? selected.boxHeight - 1 : 0)
+    } : markAt(event);
+    start = {...anchor, left: event.clientX, top: event.clientY, pointer: event.pointerId, corner};
+  }
+  image.onpointerdown = event => beginDrag(event);
   image.onpointermove = event => {
     if (event.pointerId !== start?.pointer) return;
     const mark = markAt(event);
@@ -216,10 +236,20 @@
   image.onpointerup = event => {
     if (event.pointerId !== start?.pointer) return;
     const mark = markAt(event);
+    const {corner, left, top} = start;
     cancelDrag();
-    place(mark);
+    if (!corner) return place(mark);
+    if (left === event.clientX && top === event.clientY) return;
+    Object.assign(selected, mark);
+    if (notes.includes(selected)) save();
+    draw();
+    text.focus({preventScroll: true});
   };
-  image.onlostpointercapture = image.onpointercancel = cancelDrag;
+  image.onlostpointercapture = image.onpointercancel = event => {
+    if (event.pointerId === start?.pointer) cancelDrag();
+  };
+  window.addEventListener('blur', cancelDrag);
+  viewer.onclose = cancelDrag;
 
   text.oninput = () => {
     if (text.value.trim()) {
@@ -386,6 +416,11 @@
   byId('next').onclick = () => openShot(index + 1);
   byId('close').onclick = () => viewer.close();
   viewer.onkeydown = event => {
+    if (start) {
+      event.preventDefault();
+      if (event.key === 'Escape') cancelDrag();
+      return;
+    }
     if (event.target === position) {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -394,10 +429,7 @@
       }
       return;
     }
-    if (start && event.key === 'Escape') {
-      event.preventDefault();
-      cancelDrag();
-    } else if (event.target === text && (event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    if (event.target === text && (event.metaKey || event.ctrlKey) && event.key === 'Enter') {
       event.preventDefault();
       select(null);
     } else if (event.target === image && [' ', 'Enter'].includes(event.key)) {
@@ -408,8 +440,13 @@
       const step = event.shiftKey ? 10 : 1;
       const dx = (event.key === 'ArrowRight') - (event.key === 'ArrowLeft');
       const dy = (event.key === 'ArrowDown') - (event.key === 'ArrowUp');
-      selected.x = Math.max(0, Math.min(selected.width - (selected.boxWidth || 1), selected.x + dx * step));
-      selected.y = Math.max(0, Math.min(selected.height - (selected.boxHeight || 1), selected.y + dy * step));
+      if (selected.boxWidth && event.ctrlKey) {
+        selected.boxWidth = Math.max(1, Math.min(selected.width - selected.x, selected.boxWidth + dx * step));
+        selected.boxHeight = Math.max(1, Math.min(selected.height - selected.y, selected.boxHeight + dy * step));
+      } else {
+        selected.x = Math.max(0, Math.min(selected.width - (selected.boxWidth || 1), selected.x + dx * step));
+        selected.y = Math.max(0, Math.min(selected.height - (selected.boxHeight || 1), selected.y + dy * step));
+      }
       if (notes.includes(selected)) save();
       draw();
     } else if (event.target !== text && !event.altKey && !event.metaKey && !event.ctrlKey) {

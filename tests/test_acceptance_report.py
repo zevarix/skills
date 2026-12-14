@@ -118,6 +118,88 @@ class GeneratorTests(unittest.TestCase):
 
 
 class BrowserTests(unittest.TestCase):
+    def test_resize_existing_box(self):
+        with sync_playwright() as pw:
+            channel = os.environ.get("REPORT_BROWSER_CHANNEL")
+            browser = pw.chromium.launch(**({"channel": channel} if channel else {}))
+            for width, scale in [(1000, 1), (1440, 2)]:
+                with self.subTest(width=width, scale=scale):
+                    page = browser.new_page(viewport={"width": width, "height": 760},
+                                            device_scale_factor=scale, offline=True)
+                    page.set_default_timeout(2500)
+                    page.goto((EXAMPLE / "review.html").as_uri())
+                    key = "acceptance-notes-v1:" + digest(EXAMPLE / "review.md")
+                    box = dict(id=7, index=1, x=100, y=80, width=800, height=450,
+                               boxWidth=160, boxHeight=121, note="Earlier box",
+                               sha256=digest(EXAMPLE / "after.png"))
+                    pin = dict(id=8, index=1, x=600, y=330, width=800, height=450,
+                               note="Other pin", sha256=box["sha256"])
+                    page.evaluate("([key, data]) => localStorage.setItem(key, data)",
+                                  [key, json.dumps([box, pin])])
+                    page.reload()
+                    page.locator("a.image").last.click()
+                    page.locator('.pin[data-number="7"]').click()
+                    editor = page.locator("#rv-text")
+                    expect(editor).to_have_value(box["note"])
+                    expect(page.locator(".handle")).to_have_count(4, timeout=1000)
+
+                    def check():
+                        saved = page.evaluate("key => JSON.parse(localStorage.getItem(key))", key)
+                        self.assertEqual(saved, [box, pin])
+                        expect(editor).to_have_value(box["note"])
+                        expect(page.locator("#rv-marks")).to_be_visible()
+
+                    def drag(corner, x, y, cancel=None):
+                        target = page.locator(".handle." + corner).bounding_box()
+                        rect = page.locator("#rv-image").bounding_box()
+                        page.mouse.move(target["x"] + target["width"]/2, target["y"] + target["height"]/2)
+                        if cancel == "capture":
+                            page.locator("#rv-image").evaluate(
+                                "img => img.ongotpointercapture = e => img.releasePointerCapture(e.pointerId)")
+                        page.mouse.down()
+                        page.mouse.move(rect["x"] + (x + .5) * rect["width"]/800,
+                                        rect["y"] + (y + .5) * rect["height"]/450, steps=4)
+                        if cancel == "Escape":
+                            page.keyboard.press("Escape")
+                        elif cancel == "blur":
+                            page.evaluate("window.dispatchEvent(new Event('blur'))")
+                        elif cancel == "capture":
+                            page.locator("#rv-image").evaluate("img => img.ongotpointercapture = null")
+                        page.mouse.up()
+
+                    drag("se", 320, 220)
+                    box.update(boxWidth=221, boxHeight=141)
+                    check()
+                    for cancel in ["Escape", "blur", "capture"]:
+                        drag("nw", 300, 205, cancel)
+                        check()
+                    page.locator("#rv-zoom").click()
+                    drag("nw", 340, 230)
+                    box.update(x=320, y=220, boxWidth=21, boxHeight=11)
+                    check()
+                    drag("nw", -10, -10)
+                    box.update(x=0, y=0, boxWidth=341, boxHeight=231)
+                    check()
+                    editor.press("Control+Alt+ArrowLeft")
+                    editor.press("Control+Alt+Shift+ArrowDown")
+                    editor.press("Alt+ArrowRight")
+                    box.update(x=1, boxWidth=340, boxHeight=241)
+                    expect(editor).to_be_focused()
+                    check()
+                    page.reload()
+                    page.locator(".review .export").click()
+                    with page.expect_download() as event:
+                        page.locator("#rv-download").click()
+                    payload = json.loads(event.value.path().read_text(encoding="utf-8"))
+                    self.assertEqual(payload["markdownSha256"], digest(EXAMPLE / "review.md"))
+                    self.assertEqual(len(payload["notes"]), 2)
+                    for note, expected in zip(payload["notes"], (box, pin)):
+                        self.assertEqual(note["screenshot"], "after.png")
+                        for field in expected.keys() - {"index"}:
+                            self.assertEqual(note[field], expected[field])
+                    page.context.close()
+            browser.close()
+
     def test_numbered_jumps_and_guides(self):
         with sync_playwright() as pw:
             channel = os.environ.get("REPORT_BROWSER_CHANNEL")
