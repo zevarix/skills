@@ -162,7 +162,7 @@
     editor.hidden = !selected;
     if (selected) {
       byId('label').textContent = 'Note ' + label(selected);
-      byId('delete').textContent = notes.includes(selected) ? 'Delete' : 'Cancel';
+      byId('note-action').textContent = notes.includes(selected) ? 'Delete' : 'Cancel';
       byId('help').textContent = !text.value.trim() && notes.includes(selected)
         ? 'The previous text stays saved until you delete this note.'
         : 'Move the ' + (selected.boxWidth ? 'box' : 'pin') + ' with Alt + arrow keys.';
@@ -233,10 +233,10 @@
     draw();
   };
   byId('done').onclick = () => select(null);
-  byId('delete').onclick = () => {
+  byId('note-action').onclick = () => {
     if (notes.includes(selected)) {
-      if (byId('delete').textContent === 'Delete') {
-        byId('delete').textContent = 'Confirm delete';
+      if (byId('note-action').textContent !== 'Confirm delete') {
+        byId('note-action').textContent = 'Confirm delete';
         return;
       }
       notes = notes.filter(n => n !== selected);
@@ -310,9 +310,11 @@
   }
   position.onfocus = () => position.select();
   position.oninput = () => position.setCustomValidity('');
-  jump.onfocusout = event => {
-    if (event.relatedTarget && !jump.contains(event.relatedTarget)) resetPosition();
-  };
+  // Keep the pending value until submit even when clicking Go does not focus it.
+  jump.querySelector('button').onmousedown = event => event.preventDefault();
+  jump.addEventListener('focusout', event => {
+    if (!jump.contains(event.relatedTarget)) resetPosition();
+  });
   jump.onsubmit = event => {
     event.preventDefault();
     const value = position.value.trim();

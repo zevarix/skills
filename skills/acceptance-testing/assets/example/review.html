@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-NlvFdGKlP0UL+pZ+2C2kopdZYPJXD+0kRPMSPRZirJk='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-VRuADm+TH2vzFYwauodT+xvOx/eegi1IYsENnfQ0ogU='; base-uri 'none'; form-action 'none'">
 <title>Demo Tasks · Worked example</title>
 <style>:root {
   color-scheme: light dark;
@@ -67,7 +67,7 @@ td code { white-space: nowrap }
   top: 0;
   font-size: .9rem;
 }
-.review span, .identity, #rv-delete { margin-right: auto }
+.review span, .identity, #rv-note-action { margin-right: auto }
 button, textarea, #rv-position {
   background: var(--bg);
   color: var(--ink);
@@ -192,7 +192,7 @@ aside .panel { flex: 1 }
 .panel p { margin: .75rem 0 1rem }
 #rv-editor { margin: 1rem 0 }
 #rv-label, #rv-count { font-size: .9rem; font-weight: 600 }
-#rv-delete { color: var(--brand) }
+#rv-note-action { color: var(--brand) }
 .entry { display: block; text-align: left; font-weight: 400; width: 100%; margin: .5rem 0; white-space: pre-wrap }
 .entry small { color: var(--link); font-weight: 650; margin-bottom: .2rem }
 footer { padding: .9rem 1rem; border-top: 1px solid var(--line) }
@@ -304,7 +304,7 @@ footer button { width: 100%; margin-top: .6rem }
           <textarea id="rv-text" rows="4" placeholder="What did you notice?"></textarea>
           <small id="rv-help">Move the pin with Alt + arrow keys.</small>
           <div class="tools">
-            <button id="rv-delete">Delete</button>
+            <button id="rv-note-action">Cancel</button>
             <button class="primary" id="rv-done" title="Ctrl or Command + Enter">Done</button>
           </div>
         </div>
@@ -500,7 +500,7 @@ footer button { width: 100%; margin-top: .6rem }
     editor.hidden = !selected;
     if (selected) {
       byId('label').textContent = 'Note ' + label(selected);
-      byId('delete').textContent = notes.includes(selected) ? 'Delete' : 'Cancel';
+      byId('note-action').textContent = notes.includes(selected) ? 'Delete' : 'Cancel';
       byId('help').textContent = !text.value.trim() && notes.includes(selected)
         ? 'The previous text stays saved until you delete this note.'
         : 'Move the ' + (selected.boxWidth ? 'box' : 'pin') + ' with Alt + arrow keys.';
@@ -571,10 +571,10 @@ footer button { width: 100%; margin-top: .6rem }
     draw();
   };
   byId('done').onclick = () => select(null);
-  byId('delete').onclick = () => {
+  byId('note-action').onclick = () => {
     if (notes.includes(selected)) {
-      if (byId('delete').textContent === 'Delete') {
-        byId('delete').textContent = 'Confirm delete';
+      if (byId('note-action').textContent !== 'Confirm delete') {
+        byId('note-action').textContent = 'Confirm delete';
         return;
       }
       notes = notes.filter(n => n !== selected);
@@ -648,9 +648,11 @@ footer button { width: 100%; margin-top: .6rem }
   }
   position.onfocus = () => position.select();
   position.oninput = () => position.setCustomValidity('');
-  jump.onfocusout = event => {
-    if (event.relatedTarget && !jump.contains(event.relatedTarget)) resetPosition();
-  };
+  // Keep the pending value until submit even when clicking Go does not focus it.
+  jump.querySelector('button').onmousedown = event => event.preventDefault();
+  jump.addEventListener('focusout', event => {
+    if (!jump.contains(event.relatedTarget)) resetPosition();
+  });
   jump.onsubmit = event => {
     event.preventDefault();
     const value = position.value.trim();
