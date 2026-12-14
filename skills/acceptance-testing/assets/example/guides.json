@@ -1,0 +1,10 @@
+[
+  {
+    "screenshot": "after.png",
+    "sha256": "8b0ada5e0eec3cc6faf507ab0d631fc4ec0d25b22aec060793ce94cd69561f01",
+    "width": 800,
+    "height": 450,
+    "question": "Does the empty list make it clear that Add task creates the first task?",
+    "marks": [[700, 155], [250, 282, 300, 65]]
+  }
+]

@@ -79,12 +79,184 @@ class GeneratorTests(unittest.TestCase):
         outside = subprocess.run(cmd + ["-o", "../outside.html"], capture_output=True)
         self.assertNotEqual(outside.returncode, 0)
 
+    def test_guides_require_matching_report_pixels(self):
+        self.render("[Capture](screen.png)")
+        guides = self.root / "guides.json"
+        item = dict(screenshot="screen.png", sha256=digest(self.root / "screen.png"),
+                    width=800, height=450, marks=[[799, 449], [0, 0, 800, 450]],
+                    question='Which <b>action</b> "here" & why?')
+
+        def build(value):
+            guides.write_text(json.dumps(value), encoding="utf-8")
+            return report.render(self.source, guides)
+
+        html = build([item])
+        self.assertIn("Which &lt;b&gt;action&lt;/b&gt;", html)
+        self.assertIn('data-report="' + digest(self.source) + '"', html)
+        self.assertNotIn("<b>action</b>", html)
+        for invalid in ({}, [None], [item, item], [{}], [dict(item, unknown=1)]):
+            with self.assertRaises(ValueError):
+                build(invalid)
+        for edit in [dict(screenshot=name) for name in ("../screen.png", "other.png", None)] + [
+                dict(width=799), dict(height=True), dict(sha256="0"*64), dict(question=" ")] + [
+                dict(marks=marks) for marks in ([], "x", [[1]], [[-1, 0]], [[0, 450]], [[1.5, 12]],
+                                              [[False, 1]], [[3, 4, 0, 5]], [[1, 0, 800, 1]])]:
+            with self.subTest(edit=edit):
+                with self.assertRaises(ValueError):
+                    build([dict(item, **edit)])
+        self.render("[Capture](screen.png) in a sentence")
+        with self.assertRaises(ValueError):
+            build([item])
+        self.render("[Capture](screen.png)")
+        shutil.copyfile(EXAMPLE / "before.png", self.root / "screen.png")
+        with self.assertRaises(ValueError):
+            build([item])
+
     def test_prebuilt_example_is_current(self):
-        self.assertEqual(report.render(EXAMPLE / "review.md"),
+        self.assertEqual(report.render(EXAMPLE / "review.md", EXAMPLE / "guides.json"),
                          (EXAMPLE / "review.html").read_text(encoding="utf-8"))
 
 
 class BrowserTests(unittest.TestCase):
+    def test_numbered_jumps_and_guides(self):
+        with sync_playwright() as pw:
+            channel = os.environ.get("REPORT_BROWSER_CHANNEL")
+            browser = pw.chromium.launch(**({"channel": channel} if channel else {}))
+            page = browser.new_page(viewport={"width": 1280, "height": 820},
+                                    offline=True, color_scheme="light")
+            page.set_default_timeout(3500)
+            page.goto((EXAMPLE / "review.html").as_uri())
+            # A pre-guide review used the same report digest and screenshot index.
+            saved = [dict(id=41, index=1, x=70, y=40, width=800, height=450,
+                          sha256=digest(EXAMPLE / "after.png"), note="Earlier note")]
+            page.evaluate("(entry) => localStorage.setItem(entry[0], entry[1])",
+                          ["acceptance-notes-v1:" + digest(EXAMPLE / "review.md"), json.dumps(saved)])
+            page.reload()
+            expect(page.locator("#rv-all")).to_have_text("All notes (1)")
+            thumbnails = page.locator("a.image")
+            expect(thumbnails.last.locator("span")).to_have_attribute("data-number", "2")
+            thumbnails.first.click()
+            image = page.locator("#rv-image")
+            field = page.get_by_role("textbox", name="Screenshot number")
+            box = page.locator(".guide-box")
+            arrow = page.locator(".guide-arrow")
+            question = page.locator("#rv-focus")
+            expect(image).to_be_visible()
+            expect(question).to_be_hidden()
+            page.keyboard.press("g")
+            expect(field).to_be_focused()
+            self.assertEqual(field.evaluate("e => e.selectionEnd - e.selectionStart"), 1)
+            field.fill("2")
+            page.locator("#rv-title").click()
+            expect(field).to_have_value("1", timeout=1200)
+            expect(image).to_have_attribute("src", re.compile(r"/before\.png$"))
+            for bad in ("", "0", "-1", "1.5", "abc", "3"):
+                field.fill(bad)
+                field.press("Enter")
+                self.assertIn("1 to 2", field.evaluate("e => e.validationMessage"))
+                expect(image).to_have_attribute("src", re.compile(r"/before\.png$"))
+            field.press("Escape")
+            expect(field).to_have_value("1")
+            page.keyboard.press("g")
+            field.fill("2")
+            field.press("ArrowLeft")
+            expect(image).to_have_attribute("src", re.compile(r"/before\.png$"))
+            field.press("Enter")
+            expect(question).to_contain_text("Add task")
+
+            def aligned():
+                expect(box).to_be_visible()
+                rect = image.bounding_box()
+                region = box.bounding_box()
+                tip = arrow.bounding_box()
+                for actual, expected in (
+                    (region["x"], rect["x"] + 250 / 800 * rect["width"]),
+                    (region["y"], rect["y"] + 282 / 450 * rect["height"]),
+                    (region["width"], 300 / 800 * rect["width"]),
+                    (region["height"], 65 / 450 * rect["height"]),
+                    (tip["x"] + tip["width"]/2, rect["x"] + 700.5 / 800 * rect["width"]),
+                    (tip["y"], rect["y"] + 155.5 / 450 * rect["height"]),
+                ):
+                    self.assertAlmostEqual(actual, expected, delta=1)
+
+            aligned()
+            page.emulate_media(color_scheme="dark")
+            page.set_viewport_size({"width": 390, "height": 800})
+            expect(image).to_have_js_property("complete", True)
+            expect(page.locator("#rv-size")).not_to_contain_text("100%")
+            aligned()
+            page.locator("#rv-toggle-guides").press("Enter")
+            expect(box).to_be_hidden()
+            expect(page.locator("#rv-toggle-guides")).to_have_text("Show markers")
+            page.locator("#rv-toggle-guides").press("Space")
+            page.locator("#rv-zoom").click()
+            expect(image).to_have_js_property("width", 800)
+            page.locator(".stage").evaluate("e => e.scrollTo(214, 95)")
+            aligned()
+            page.locator("#rv-prev").click()
+            expect(arrow).to_have_count(0)
+            expect(question).to_be_hidden()
+            field.fill("2")
+            page.locator("#rv-jump button").click()
+            expect(field).to_have_value("2")
+            page.set_viewport_size({"width": 1280, "height": 820})
+            expect(image).to_have_js_property("width", 800)
+            aligned()
+
+            def pixel(x, y):
+                r = image.bounding_box()
+                return math.ceil(r["x"] + x), math.ceil(r["y"] + y)
+
+            page.mouse.click(*pixel(700, 165))
+            editor = page.locator("#rv-text")
+            action = page.locator("#rv-note-action")
+            expect(action).to_have_text("Cancel")
+            action.click()
+            expect(editor).to_be_hidden()
+            page.mouse.click(*pixel(700, 165))
+            editor.fill("Guide point")
+            expect(action).to_have_text("Delete")
+            action.click()
+            expect(action).to_have_text("Confirm delete")
+            editor.press("g")
+            expect(editor).to_have_value("Guide pointg")
+            editor.press("Control+Enter")
+            page.mouse.move(*pixel(565, 365))
+            page.mouse.down()
+            page.mouse.move(*pixel(232, 270), steps=5)
+            page.mouse.up()
+            editor.fill("Reverse across guide")
+            editor.press("Control+Enter")
+            page.reload()
+            expect(page.locator("#rv-all")).to_have_text("All notes (3)")
+            page.locator("#rv-all").click()
+            page.locator("#rv-index .entry").nth(1).click()
+            expect(field).to_have_value("2")
+            aligned()
+            expect(editor).to_have_value("Guide pointg")
+            field.fill("0")
+            field.press("Enter")
+            field.press("Escape")
+            expect(editor).to_have_value("Guide pointg")
+            expect(image).to_have_attribute("src", re.compile(r"/after\.png$"))
+            page.keyboard.press("Escape")
+            page.locator(".review .export").click()
+            with page.expect_download() as event:
+                page.locator("#rv-download").click()
+            payload = json.loads(event.value.path().read_text(encoding="utf-8"))
+            earlier, point, region = payload["notes"]
+            self.assertEqual([earlier["id"], point["id"], region["id"]], [41, 42, 43])
+            self.assertEqual((earlier["x"], earlier["y"], earlier["note"]), (70, 40, "Earlier note"))
+            self.assertEqual(payload["markdownSha256"], digest(EXAMPLE / "review.md"))
+            self.assertNotIn("Add task", json.dumps(payload))
+            for n in payload["notes"]:
+                self.assertEqual(n["sha256"], digest(EXAMPLE / "after.png"))
+                self.assertEqual((n["width"], n["height"]), (800, 450))
+            self.assertEqual((point["x"], point["y"], point["note"]), (700, 165, "Guide pointg"))
+            self.assertEqual((region["x"], region["y"], region["boxWidth"], region["boxHeight"]),
+                             (232, 270, 334, 96))
+            browser.close()
+
     def test_original_pixels_reload_and_json_export(self):
         # Use a clean browser context; never touch a user's saved review.
         with sync_playwright() as pw:
@@ -136,7 +308,7 @@ class BrowserTests(unittest.TestCase):
             page.mouse.up()
             note("Reverse box at 100%")
             page.locator("#rv-next").click()
-            expect(page.locator("#rv-position")).to_have_text("2 / 2")
+            expect(page.locator("#rv-position")).to_have_value("2")
             expect(img).to_be_visible()
             img.focus()
             img.press("Enter")
