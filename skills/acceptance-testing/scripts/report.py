@@ -138,6 +138,19 @@ def portable_body(body, images):
     return re.sub(r'(<img [^>]*?)src="([^"]+)"', embed, body)
 
 
+def visible_label(token):
+    """Use the displayed words, including nested image labels, without link metadata."""
+    parts = []
+    for part in token.children or ():
+        if part.type in ("text", "code_inline"):
+            parts.append(part.content)
+        elif part.type == "image":
+            parts.append(visible_label(part))
+        elif part.type in ("softbreak", "hardbreak"):
+            parts.append(" ")
+    return "".join(parts)
+
+
 def render(source, guides=None, *, portable_from=None):
     images = {}
     raw = source.read_bytes()
@@ -149,12 +162,12 @@ def render(source, guides=None, *, portable_from=None):
 
     def local_image(renderer, items, index, options, env):
         item = items[index]
-        return screenshot(root, item.attrGet("src"), item.content, images)
+        return screenshot(root, item.attrGet("src"), visible_label(item), images)
 
     md.add_render_rule("image", local_image)
     for i, token in enumerate(tokens):
         if token.type == "heading_open":
-            name = tokens[i + 1].content
+            name = visible_label(tokens[i + 1])
             if token.tag == "h1":
                 title = name
             short = re.sub(r"^#\d+ · ", "", name)

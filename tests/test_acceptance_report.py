@@ -130,6 +130,24 @@ class GeneratorTests(unittest.TestCase):
             self.assertIn('src="data:image/png;base64,' + b64encode(image.read_bytes()).decode() + '"', page)
         self.assertEqual(report.render(source, guides), approved.read_text(encoding="utf-8"))
 
+    def test_portable_labels_exclude_link_destinations_and_titles(self):
+        approved = self.root / "review.html"
+        for level in ("##", "###"):
+            with self.subTest(level=level):
+                page = self.render(
+                    '# [Public **review**](logs/opaque-title.txt "hidden title")\n\n'
+                    f'{level} [Screen](logs/opaque-section.txt "hidden section")\n\n'
+                    '![See [result](logs/opaque-caption.txt)](screen.png)\n')
+                approved.write_text(page, encoding="utf-8")
+                self.assertIn('href="logs/opaque-section.txt"', page)
+                copy = report.render(self.source, portable_from=approved)
+                for hidden in ("opaque", "hidden title", "hidden section"):
+                    self.assertFalse(hidden in copy, hidden)
+                self.assertIn("<title>Public review</title>", copy)
+                self.assertIn('<a href="#screen">Screen</a>', copy)
+                self.assertIn("<span>See result</span>", copy)
+                self.assertEqual(approved.read_text(encoding="utf-8"), page)
+
     def test_portable_requires_the_reviewed_inputs(self):
         approved = self.root / "review.html"
         original = self.render("[Capture](screen.png) · [Log](log.txt)\n\nSee [details](more.md).")
