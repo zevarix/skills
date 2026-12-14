@@ -59,6 +59,28 @@ python scripts/report.py /path/to/review.md
 
 Check every intended image loads. Test a point, a reverse drag, fit and 100% zoom and a JSON download in a separate browser profile. Check text, coordinates and hashes against the originals. Keep HTML, Markdown and relative evidence together. Share only the reviewed files with authorized reviewers. Check filenames, links and screenshot contents for private data.
 
+## Optional portable review
+
+Keep the ordinary offline folder by default. For another device, make a single HTML copy only after reviewing the intended audience, filenames, full pixels, image metadata, captions, guide questions and every line of report text. Original bytes include embedded metadata. Visible text including link labels travels with the page. If anything needs redaction, prepare and approve a separate report before proceeding.
+
+From the skill directory, run this command for the public example.
+
+~~~sh
+uv run scripts/report.py assets/example/review.md --guides assets/example/guides.json --portable-from assets/example/review.html
+~~~
+
+The generator compares a fresh ordinary rendering with the reviewed HTML before writing **review.portable.html** beside it. Supply the same guide file, or omit `--guides` for a plain gallery. A changed or missing capture, stale guide or different renderer can prevent a match. Inspect and approve a fresh ordinary report under a new name in that case. Never overwrite the original or its notes. Use `-o` for another new filename.
+
+The copy embeds the gallery images at original resolution, captions and controls. Other links become text. The relative screenshot names, original image checksums and Markdown digest stay the same. Base64 adds about a third to image size. Open the copy alone in an empty directory with networking disabled to check all screens, guide positions and export. Check its SHA-256 after transfer. Keep the working folder, Markdown, return files and logs private.
+
+### Temporary access in a browser
+
+1. Obtain fresh explicit approval for the exact file, transport, reviewers and expiry including time zone. Prefer private file delivery when available. Creating the copy starts no service.
+2. For a timed review, use an approved HTTPS gateway on a separate origin with named-recipient authentication and server-enforced expiry. Have the gateway return only this file at one route after checking authorization on every request. Disable caching (`Cache-Control: no-store`), directory listings, uploads, analytics and credential logging. Never serve the evidence directory or repoint another service. Share only a clean URL. Keep credentials out of URLs and logs and send any separate code privately.
+3. Rehearse first with the public example. In a fresh profile confirm anonymous and incorrect sign-ins reveal no report, including through direct asset paths. Confirm the authorized reviewer can open the page, jump to an image, annotate and download the JSON. Check that an authenticated request for a sibling file fails. Check automatic expiry with a new request using a previously valid session. In a separate rehearsal stop access early and verify another fresh request fails. Resolve any failed check before sharing.
+4. Ask the reviewer to export frequently and **before leaving**. Notes stay in that browser profile and origin when storage is available. A restricted or private browser may forget them on reload or exit. Download the JSON or copy the export text and return it privately through the agreed channel. A different device or link may start empty. Keep earlier exports and label each separately for reconciliation. The viewer has no server sync or import.
+5. After return, revoke access and remove just the temporary delivery copy. Verify from a fresh connection that it is unavailable and existing services are unchanged. Expiry cannot recall a loaded page, saved files or screenshots. Keep the original gallery for checking the returned report digest, image names, dimensions, checksums and note coordinates.
+
 ## Point to a decision
 
 Leave routine evidence unmarked. A marker helps when you need a decision on a specific control or a comparison within a screen. Ask one short question in plain text and name the target so a reader can understand it without seeing a shape. Related controls can share a question.

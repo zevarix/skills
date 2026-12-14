@@ -115,7 +115,30 @@ def oriented_size(path):
         return image.size[::-1] if image.getexif().get(274) in (5, 6, 7, 8) else image.size
 
 
-def render(source, guides=None):
+def portable_body(body, images):
+    """Transform only our rendered Markdown. Raw HTML is disabled."""
+    from io import BytesIO
+    from PIL import Image
+
+    def embed(match):
+        name = unquote(match[2])
+        path, expected = images[name]
+        content = path.read_bytes()
+        if sha256(content).hexdigest() != expected:
+            raise ValueError(f"Screenshot changed during packaging: {name}")
+        with Image.open(BytesIO(content), formats=("PNG", "JPEG", "WEBP")) as image:
+            mime = Image.MIME[image.format]
+            image.verify()
+        return f'{match[1]}src="data:{mime};base64,{b64encode(content).decode()}"'
+
+    # Keep link text but omit destinations and titles, including log paths.
+    # The dialog still needs the original relative name for returned notes.
+    body = re.sub(r'<a href="[^"]*"[^>]*>', '<a>', body)
+    body = body.replace('<a class="image" href="', '<a class="image" href="#rv-view" data-path="')
+    return re.sub(r'(<img [^>]*?)src="([^"]+)"', embed, body)
+
+
+def render(source, guides=None, *, portable_from=None):
     images = {}
     raw = source.read_bytes()
     root = source.parent
@@ -160,11 +183,18 @@ def render(source, guides=None):
     body = body.replace("<table>", '<div class="table"><table>').replace("</table>", "</table></div>")
     script = (ASSETS / "review.js").read_text(encoding="utf-8")
     digest = b64encode(sha256(script.encode()).digest()).decode()
-    return Template((ASSETS / "report.html").read_text(encoding="utf-8")).substitute(
+    template = Template((ASSETS / "report.html").read_text(encoding="utf-8"))
+    fields = dict(
         title=escape(title), report=sha256(raw).hexdigest(), nav=" ".join(links),
-        body=body, style=(ASSETS / "report.css").read_text(encoding="utf-8"),
+        style=(ASSETS / "report.css").read_text(encoding="utf-8"),
         script=script, digest=digest, guides=guide_data(guides, images),
     )
+    page = template.substitute(fields, body=body, image_sources="'self' file:")
+    if portable_from is None:
+        return page
+    if page != portable_from.read_text(encoding="utf-8"):
+        raise ValueError("The gallery differs from the approved HTML. Review a fresh report first.")
+    return template.substitute(fields, body=portable_body(body, images), image_sources="data:")
 
 
 def main():
@@ -172,15 +202,18 @@ def main():
     parser.add_argument("markdown", type=Path)
     parser.add_argument("-o", "--output", help="New .html filename in the same directory")
     parser.add_argument("--guides", type=Path, help="Optional JSON questions and original-pixel markers")
+    parser.add_argument("--portable-from", type=Path, metavar="APPROVED.html",
+                        help="Embed only the screenshots from this reviewed gallery in a new file")
     args = parser.parse_args()
     try:
         source = args.markdown.resolve(strict=True)
         if source.suffix.lower() != ".md":
             parser.error("Choose a Markdown report (.md).")
-        target = source.with_name(args.output) if args.output else source.with_suffix(".html")
+        suffix = ".portable.html" if args.portable_from else ".html"
+        target = source.with_name(args.output) if args.output else source.with_suffix(suffix)
         if target.suffix.lower() != ".html" or ":" in target.name or "\\" in target.name:
             parser.error("Use an .html filename without directories.")
-        page = render(source, args.guides)
+        page = render(source, args.guides, portable_from=args.portable_from)
         with target.open("x", encoding="utf-8", newline="\n") as output:
             output.write(page)
         print(target)
