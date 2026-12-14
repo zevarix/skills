@@ -261,6 +261,71 @@
     zoom = !zoom;
     fit();
     if (zoom && selected) $('.pin[aria-current]').scrollIntoView({block: 'center', inline: 'center'});
+    else revealMarker();
+  };
+
+  const overlay = byId('marks');
+  const guides = new Map(JSON.parse(overlay.dataset.guides).map(g => [g.screenshot, g]));
+  const toggle = byId('toggle-guides');
+
+  function revealMarker() {
+    if (zoom && !overlay.hidden && !selected) {
+      overlay.firstElementChild?.scrollIntoView({block: 'center', inline: 'center'});
+    }
+  }
+  toggle.onclick = () => {
+    overlay.hidden = !overlay.hidden;
+    toggle.textContent = overlay.hidden ? 'Show markers' : 'Hide markers';
+    revealMarker();
+  };
+
+  function showGuide(shot) {
+    const guide = guides.get(shot.screenshot);
+    if (!guide || guide.sha256 !== shot.sha256 || guide.width !== image.naturalWidth
+        || guide.height !== image.naturalHeight) return;
+
+    for (const [x, y, boxWidth, boxHeight] of guide.marks) {
+      const mark = document.createElement('div');
+      if (boxWidth) {
+        mark.className = 'guide-box';
+        positionBox(mark, {x, y, boxWidth, boxHeight, width: guide.width, height: guide.height});
+      } else {
+        mark.className = y < guide.height / 2 ? 'guide-arrow up' : 'guide-arrow';
+        mark.style.left = (x + .5) / guide.width * 100 + '%';
+        mark.style.top = (y + .5) / guide.height * 100 + '%';
+      }
+      overlay.append(mark);
+    }
+    byId('question').textContent = guide.question;
+    byId('focus').hidden = false;
+    image.setAttribute('aria-describedby', 'rv-question');
+  }
+
+  const jump = byId('jump');
+  const position = byId('position');
+  byId('total').textContent = '/ ' + shots.length;
+  function resetPosition() {
+    position.setCustomValidity('');
+    position.value = String(index + 1);
+  }
+  position.onfocus = () => position.select();
+  position.oninput = () => position.setCustomValidity('');
+  jump.onfocusout = event => {
+    if (event.relatedTarget && !jump.contains(event.relatedTarget)) resetPosition();
+  };
+  jump.onsubmit = event => {
+    event.preventDefault();
+    const value = position.value.trim();
+    const target = Number(value);
+    if (!/^\d+$/.test(value) || target < 1 || target > shots.length) {
+      position.setCustomValidity('Enter a whole number from 1 to ' + shots.length + '.');
+      position.reportValidity();
+      position.select();
+      return;
+    }
+    if (target !== index + 1) openShot(target - 1);
+    resetPosition();
+    byId('close').focus({preventScroll: true});
   };
 
   function openShot(i, n = null) {
@@ -274,7 +339,11 @@
     frame.hidden = true;
     byId('section').textContent = shot.section;
     byId('title').textContent = shot.title;
-    byId('position').textContent = (i + 1) + ' / ' + shots.length;
+    resetPosition();
+    overlay.replaceChildren();
+    byId('focus').hidden = true;
+    byId('question').textContent = '';
+    image.removeAttribute('aria-describedby');
     image.alt = shot.title;
     byId('prev').disabled = i === 0;
     byId('next').disabled = i === shots.length - 1;
@@ -295,12 +364,15 @@
       fit();
       stage.scrollTo(0, 0);
       $('aside .panel').scrollTop = 0;
+      $('aside').scrollTop = 0;
+      showGuide(shot);
       if (n) select(n);
     };
     image.src = shot.el.href;
   }
 
   shots.forEach(({el}, i) => {
+    el.querySelector('span').dataset.number = i + 1;
     el.setAttribute('aria-haspopup', 'dialog');
     el.onclick = event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -312,6 +384,14 @@
   byId('next').onclick = () => openShot(index + 1);
   byId('close').onclick = () => viewer.close();
   viewer.onkeydown = event => {
+    if (event.target === position) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        resetPosition();
+        byId('close').focus({preventScroll: true});
+      }
+      return;
+    }
     if (start && event.key === 'Escape') {
       event.preventDefault();
       cancelDrag();
@@ -331,6 +411,11 @@
       if (notes.includes(selected)) save();
       draw();
     } else if (event.target !== text && !event.altKey && !event.metaKey && !event.ctrlKey) {
+      if (event.key.toLowerCase() === 'g') {
+        event.preventDefault();
+        position.focus();
+        position.select();
+      }
       if (event.key === 'ArrowLeft') openShot(index - 1);
       if (event.key === 'ArrowRight') openShot(index + 1);
     }

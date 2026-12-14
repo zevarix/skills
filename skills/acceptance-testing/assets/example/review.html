@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-4TBjtu94lQv3mdufzJ839488NOweFuKovuU1DPM1xv4='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-NlvFdGKlP0UL+pZ+2C2kopdZYPJXD+0kRPMSPRZirJk='; base-uri 'none'; form-action 'none'">
 <title>Demo Tasks · Worked example</title>
 <style>:root {
   color-scheme: light dark;
@@ -68,7 +68,7 @@ td code { white-space: nowrap }
   font-size: .9rem;
 }
 .review span, .identity, #rv-delete { margin-right: auto }
-button, textarea {
+button, textarea, #rv-position {
   background: var(--bg);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -100,7 +100,36 @@ dialog[open] { display: flex; flex-direction: column }
 header { justify-content: space-between; border-bottom: 1px solid var(--line); padding: .85rem 1rem }
 .identity strong { display: block; font-size: 1.1rem }
 #rv-view { width: 96vw; height: 93dvh }
-#rv-position { font-variant-numeric: tabular-nums; min-width: 4.2rem; text-align: center }
+#rv-jump { display: flex; align-items: center; gap: .4rem; font-variant-numeric: tabular-nums }
+#rv-total { white-space: nowrap }
+#rv-position { width: 6ch; min-height: 2.35rem; padding: .3rem; text-align: center; border-color: var(--link) }
+.image span[data-number]::before { content: attr(data-number) ' · '; font-weight: 700; font-variant-numeric: tabular-nums }
+#rv-focus { margin: .6rem 0; padding: .7rem; border-radius: .5rem; background: var(--soft) }
+#rv-focus .tools { justify-content: space-between }
+#rv-question { margin: .4rem 0 0; font-size: .95rem }
+#rv-toggle-guides { font-size: .85rem; min-height: 2rem; padding: .3rem .55rem }
+#rv-marks { pointer-events: none; position: absolute; inset: 0; overflow: hidden }
+.guide-box {
+  position: absolute;
+  border: 3px dashed #7832d5;
+  box-shadow: inset 0 0 0 1px white, 0 0 0 1px white;
+  border-radius: 4px;
+}
+.guide-arrow {
+  position: absolute;
+  height: clamp(24px, 10%, 54px);
+  aspect-ratio: .56;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 1px white) drop-shadow(1px 0 white) drop-shadow(-1px 0 white) drop-shadow(0 -1px white);
+}
+.guide-arrow.up { transform: translateX(-50%) rotate(180deg) }
+.guide-arrow::before {
+  display: block;
+  content: "";
+  height: 100%;
+  background: #7832d5;
+  clip-path: polygon(35% 0, 65% 0, 65% 58%, 100% 58%, 50% 100%, 0 58%, 35% 58%);
+}
 #rv-zoom { min-width: 4.5rem }
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(18rem, 24vw, 23rem); flex: 1; min-height: 0 }
 .stage { background: #11161d; color: #f5f7fa; overflow: auto; display: flex; padding: 16px; min-height: 0; overscroll-behavior: contain }
@@ -238,7 +267,12 @@ footer button { width: 100%; margin-top: .6rem }
     </div>
     <div class="tools">
       <button id="rv-prev" aria-label="Previous screenshot" title="Previous screenshot (left arrow)">←</button>
-      <span id="rv-position"></span>
+      <form id="rv-jump" aria-label="Jump to screenshot">
+        <input id="rv-position" aria-label="Screenshot number" aria-describedby="rv-total"
+               aria-keyshortcuts="g" inputmode="numeric" autocomplete="off" title="Go to screenshot (G)">
+        <span id="rv-total"></span>
+        <button type="submit">Go</button>
+      </form>
       <button id="rv-next" aria-label="Next screenshot" title="Next screenshot (right arrow)">→</button>
       <button id="rv-zoom">100%</button>
       <button id="rv-close" autofocus>Close</button>
@@ -248,6 +282,7 @@ footer button { width: 100%; margin-top: .6rem }
     <div class="stage">
       <div class="frame" hidden>
         <img id="rv-image" draggable="false" tabindex="0" role="button" aria-label="Click to pin or drag to mark an area. Press Enter for a pin at the center, then Alt and an arrow key to adjust.">
+        <div id="rv-marks" data-guides="[{&quot;screenshot&quot;: &quot;after.png&quot;, &quot;sha256&quot;: &quot;8b0ada5e0eec3cc6faf507ab0d631fc4ec0d25b22aec060793ce94cd69561f01&quot;, &quot;width&quot;: 800, &quot;height&quot;: 450, &quot;question&quot;: &quot;Does the empty list make it clear that Add task creates the first task?&quot;, &quot;marks&quot;: [[700, 155], [250, 282, 300, 65]]}]" aria-hidden="true"></div>
         <div id="rv-pins"></div>
         <div id="rv-preview" class="area current" hidden></div>
       </div>
@@ -256,6 +291,13 @@ footer button { width: 100%; margin-top: .6rem }
     <aside>
       <div class="panel">
         <small id="rv-size"></small>
+        <section id="rv-focus" hidden>
+          <div class="tools">
+            <strong>Review focus</strong>
+            <button id="rv-toggle-guides" type="button" aria-controls="rv-marks">Hide markers</button>
+          </div>
+          <p id="rv-question" aria-live="polite"></p>
+        </section>
         <p id="rv-hint">Click to pin a note or drag a box around an area.</p>
         <div id="rv-editor" hidden>
           <label for="rv-text" id="rv-label"></label>
@@ -557,6 +599,71 @@ footer button { width: 100%; margin-top: .6rem }
     zoom = !zoom;
     fit();
     if (zoom && selected) $('.pin[aria-current]').scrollIntoView({block: 'center', inline: 'center'});
+    else revealMarker();
+  };
+
+  const overlay = byId('marks');
+  const guides = new Map(JSON.parse(overlay.dataset.guides).map(g => [g.screenshot, g]));
+  const toggle = byId('toggle-guides');
+
+  function revealMarker() {
+    if (zoom && !overlay.hidden && !selected) {
+      overlay.firstElementChild?.scrollIntoView({block: 'center', inline: 'center'});
+    }
+  }
+  toggle.onclick = () => {
+    overlay.hidden = !overlay.hidden;
+    toggle.textContent = overlay.hidden ? 'Show markers' : 'Hide markers';
+    revealMarker();
+  };
+
+  function showGuide(shot) {
+    const guide = guides.get(shot.screenshot);
+    if (!guide || guide.sha256 !== shot.sha256 || guide.width !== image.naturalWidth
+        || guide.height !== image.naturalHeight) return;
+
+    for (const [x, y, boxWidth, boxHeight] of guide.marks) {
+      const mark = document.createElement('div');
+      if (boxWidth) {
+        mark.className = 'guide-box';
+        positionBox(mark, {x, y, boxWidth, boxHeight, width: guide.width, height: guide.height});
+      } else {
+        mark.className = y < guide.height / 2 ? 'guide-arrow up' : 'guide-arrow';
+        mark.style.left = (x + .5) / guide.width * 100 + '%';
+        mark.style.top = (y + .5) / guide.height * 100 + '%';
+      }
+      overlay.append(mark);
+    }
+    byId('question').textContent = guide.question;
+    byId('focus').hidden = false;
+    image.setAttribute('aria-describedby', 'rv-question');
+  }
+
+  const jump = byId('jump');
+  const position = byId('position');
+  byId('total').textContent = '/ ' + shots.length;
+  function resetPosition() {
+    position.setCustomValidity('');
+    position.value = String(index + 1);
+  }
+  position.onfocus = () => position.select();
+  position.oninput = () => position.setCustomValidity('');
+  jump.onfocusout = event => {
+    if (event.relatedTarget && !jump.contains(event.relatedTarget)) resetPosition();
+  };
+  jump.onsubmit = event => {
+    event.preventDefault();
+    const value = position.value.trim();
+    const target = Number(value);
+    if (!/^\d+$/.test(value) || target < 1 || target > shots.length) {
+      position.setCustomValidity('Enter a whole number from 1 to ' + shots.length + '.');
+      position.reportValidity();
+      position.select();
+      return;
+    }
+    if (target !== index + 1) openShot(target - 1);
+    resetPosition();
+    byId('close').focus({preventScroll: true});
   };
 
   function openShot(i, n = null) {
@@ -570,7 +677,11 @@ footer button { width: 100%; margin-top: .6rem }
     frame.hidden = true;
     byId('section').textContent = shot.section;
     byId('title').textContent = shot.title;
-    byId('position').textContent = (i + 1) + ' / ' + shots.length;
+    resetPosition();
+    overlay.replaceChildren();
+    byId('focus').hidden = true;
+    byId('question').textContent = '';
+    image.removeAttribute('aria-describedby');
     image.alt = shot.title;
     byId('prev').disabled = i === 0;
     byId('next').disabled = i === shots.length - 1;
@@ -591,12 +702,15 @@ footer button { width: 100%; margin-top: .6rem }
       fit();
       stage.scrollTo(0, 0);
       $('aside .panel').scrollTop = 0;
+      $('aside').scrollTop = 0;
+      showGuide(shot);
       if (n) select(n);
     };
     image.src = shot.el.href;
   }
 
   shots.forEach(({el}, i) => {
+    el.querySelector('span').dataset.number = i + 1;
     el.setAttribute('aria-haspopup', 'dialog');
     el.onclick = event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -608,6 +722,14 @@ footer button { width: 100%; margin-top: .6rem }
   byId('next').onclick = () => openShot(index + 1);
   byId('close').onclick = () => viewer.close();
   viewer.onkeydown = event => {
+    if (event.target === position) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        resetPosition();
+        byId('close').focus({preventScroll: true});
+      }
+      return;
+    }
     if (start && event.key === 'Escape') {
       event.preventDefault();
       cancelDrag();
@@ -627,6 +749,11 @@ footer button { width: 100%; margin-top: .6rem }
       if (notes.includes(selected)) save();
       draw();
     } else if (event.target !== text && !event.altKey && !event.metaKey && !event.ctrlKey) {
+      if (event.key.toLowerCase() === 'g') {
+        event.preventDefault();
+        position.focus();
+        position.select();
+      }
       if (event.key === 'ArrowLeft') openShot(index - 1);
       if (event.key === 'ArrowRight') openShot(index + 1);
     }

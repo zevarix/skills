@@ -24,7 +24,12 @@
     </div>
     <div class="tools">
       <button id="rv-prev" aria-label="Previous screenshot" title="Previous screenshot (left arrow)">←</button>
-      <span id="rv-position"></span>
+      <form id="rv-jump" aria-label="Jump to screenshot">
+        <input id="rv-position" aria-label="Screenshot number" aria-describedby="rv-total"
+               aria-keyshortcuts="g" inputmode="numeric" autocomplete="off" title="Go to screenshot (G)">
+        <span id="rv-total"></span>
+        <button type="submit">Go</button>
+      </form>
       <button id="rv-next" aria-label="Next screenshot" title="Next screenshot (right arrow)">→</button>
       <button id="rv-zoom">100%</button>
       <button id="rv-close" autofocus>Close</button>
@@ -34,6 +39,7 @@
     <div class="stage">
       <div class="frame" hidden>
         <img id="rv-image" draggable="false" tabindex="0" role="button" aria-label="Click to pin or drag to mark an area. Press Enter for a pin at the center, then Alt and an arrow key to adjust.">
+        <div id="rv-marks" data-guides="$guides" aria-hidden="true"></div>
         <div id="rv-pins"></div>
         <div id="rv-preview" class="area current" hidden></div>
       </div>
@@ -42,6 +48,13 @@
     <aside>
       <div class="panel">
         <small id="rv-size"></small>
+        <section id="rv-focus" hidden>
+          <div class="tools">
+            <strong>Review focus</strong>
+            <button id="rv-toggle-guides" type="button" aria-controls="rv-marks">Hide markers</button>
+          </div>
+          <p id="rv-question" aria-live="polite"></p>
+        </section>
         <p id="rv-hint">Click to pin a note or drag a box around an area.</p>
         <div id="rv-editor" hidden>
           <label for="rv-text" id="rv-label"></label>

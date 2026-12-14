@@ -11,7 +11,7 @@ To obtain the files and regenerate the gallery from scratch, install Git and [uv
 ~~~sh
 git clone https://github.com/zevarix/skills.git
 cd skills/skills/acceptance-testing
-uv run scripts/report.py assets/example/review.md -o regenerated.html
+uv run scripts/report.py assets/example/review.md --guides assets/example/guides.json -o regenerated.html
 ~~~
 
 Open assets/example/regenerated.html in your browser using your file manager. The existing review.html remains unchanged. No server, agent installation or account is needed. The screenshots and source Markdown must stay alongside the generated HTML.
@@ -19,8 +19,8 @@ Open assets/example/regenerated.html in your browser using your file manager. Th
 Without uv, Python 3.10+ works too. In your chosen Python environment run:
 
 ~~~sh
-python -m pip install "markdown-it-py>=4,<5"
-python scripts/report.py assets/example/review.md -o regenerated-python.html
+python -m pip install "markdown-it-py>=4,<5" "Pillow>=12,<14"
+python scripts/report.py assets/example/review.md --guides assets/example/guides.json -o regenerated-python.html
 ~~~
 
 Open assets/example/regenerated-python.html. On systems where the Python launcher is named python3, use that name instead. For a private run, make a separate evidence directory outside the public repository. From the checkout location above, for example:
@@ -41,7 +41,7 @@ Open review.html inside the private evidence directory. If you chose Python inst
 
 ## Make a report
 
-1. Copy the entire [Acceptance Testing skill](../SKILL.md) directory, including `scripts` and `assets`. Work from that directory. The generator uses Python 3.10+ with `markdown-it-py` 4.x.
+1. Copy the entire [Acceptance Testing skill](../SKILL.md) directory, including `scripts` and `assets`. Work from that directory. The generator uses Python 3.10+ with `markdown-it-py` 4.x. Guided generation also uses Pillow 12 or 13. Reviewers need only a browser.
 2. Copy the [starter](../assets/acceptance-report.md.in) into a private evidence folder as `review.md`, or use your existing Markdown report. Replace the brace fields. Use Pass, Fail, Blocked, Untested or N/A per workflow; use the final report verdicts for the overall decision. See the [status definitions and coverage requirements](evidence-and-report.md#scenario-matrix). Repeat the workflow section as needed. Give each capture a descriptive caption, its actual build and the conditions it shows. Label any older comparison.
 3. Replace the sample links with the original PNG, JPEG or WebP files under that folder. Remove unused links. Put each group of screenshot links in its own paragraph with spaces or middle dots between links. Standalone Markdown images work too. Use a title, a level-two summary and level-three headings for navigation.
 
@@ -59,9 +59,34 @@ python scripts/report.py /path/to/review.md
 
 Check every intended image loads. Test a point, a reverse drag, fit and 100% zoom and a JSON download in a separate browser profile. Check text, coordinates and hashes against the originals. Keep HTML, Markdown and relative evidence together. Share only the reviewed files with authorized reviewers. Check filenames, links and screenshot contents for private data.
 
+## Point to a decision
+
+Leave routine evidence unmarked. A marker helps when you need a decision on a specific control or a comparison within a screen. Ask one short question in plain text and name the target so a reader can understand it without seeing a shape. Related controls can share a question.
+
+Make a separate JSON array like [the worked example](../assets/example/guides.json). Keep one object per marked screenshot. Use the original relative filename with forward slashes, its SHA-256 in lowercase hex and its displayed, unscaled pixel dimensions. Copy the values from the evidence manifest or check them against the original. Use zero-based coordinates from the top left. A pair places an arrow tip at a pixel. Four integers draw a rectangle from the given pixel with the given width and height.
+
+```json
+[
+  {
+    "screenshot": "after.png",
+    "sha256": "8b0ada5e0eec3cc6faf507ab0d631fc4ec0d25b22aec060793ce94cd69561f01",
+    "width": 800,
+    "height": 450,
+    "question": "Does the empty list make it clear that Add task creates the first task?",
+    "marks": [[700, 155], [250, 282, 300, 65]]
+  }
+]
+```
+
+Pass `--guides path/to/guides.json` when generating the HTML. The generator checks the screenshot against the gallery, reads image dimensions with Pillow, and rejects stale hashes and invalid marks. Omit the option for a plain gallery. The guide is embedded in the HTML. Keep the original Markdown and images unchanged when adding one. They determine the report and note identities. Keep the original export as a backup, especially when changing the HTML filename or browser profile.
+
+Open the marked screen, check the arrow or dashed box in Fit and 100%, then check an unmarked screen. **Hide markers** leaves the question readable. Author markers take no input and never count as notes or appear in exported JSON.
+
 ## Leave feedback
 
-Open a screenshot. Click a point or drag around a region, type your note and choose **Done**. Use **All notes** to revisit a mark. With the image focused, Enter places a center pin. Alt and the arrow keys adjust the active mark by one pixel, or ten with Shift.
+Gallery numbers follow report order. Open a screenshot and press **G** outside an editor, enter its number, and press **Enter** or choose **Go**. Press **Escape** in the field to cancel the jump. Use the left and right arrows outside text fields to step through images. Screenshot numbers and exported note IDs are independent.
+
+Click a point or drag around a region, type your note and choose **Done**. Use **All notes** to revisit a mark. With the image focused, Enter places a center pin. Alt and the arrow keys adjust the active mark by one pixel, or ten with Shift.
 
 Choose **Export** and download the JSON or copy the text before leaving. Browser storage can be cleared or unavailable. The export includes your words, image names and locations, section titles, dimensions and checksums. Send it privately to the report owner.
 

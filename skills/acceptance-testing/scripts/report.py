@@ -1,10 +1,11 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["markdown-it-py>=4,<5"]
+# dependencies = ["markdown-it-py>=4,<5", "Pillow>=12,<14"]
 # ///
 """Build a local HTML acceptance report beside its Markdown and original evidence."""
 
 import argparse
+import json
 from base64 import b64encode
 from hashlib import sha256
 from html import escape
@@ -19,7 +20,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 FORMATS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
-def screenshot(root, href, caption):
+def screenshot(root, href, caption, images):
     url = urlsplit(href)
     name = unquote(url.path)
     path = Path(name)
@@ -31,6 +32,7 @@ def screenshot(root, href, caption):
     if not image.is_relative_to(root) or not image.is_file():
         raise ValueError(f"Expected a screenshot inside the report folder: {href}")
     digest = sha256(image.read_bytes()).hexdigest()
+    images[path.as_posix()] = image, digest
     src = quote(path.as_posix())
     return (
         f'<a class="image" href="{src}" data-sha="{digest}">'
@@ -38,7 +40,7 @@ def screenshot(root, href, caption):
     )
 
 
-def gallery(md, root, parts):
+def gallery(md, root, parts, images):
     """Only transform paragraphs made of labeled links. Leave prose intact."""
     pictures, others = [], []
     i = 0
@@ -55,17 +57,66 @@ def gallery(md, root, parts):
         href = token.attrGet("href")
         target = urlsplit(href)
         if not target.scheme and Path(unquote(target.path)).suffix.lower() in FORMATS:
-            pictures.append(screenshot(root, href, parts[i + 1].content))
+            pictures.append((href, parts[i + 1].content))
         else:
             others.append(md.renderer.renderInline(parts[i:i + 3], md.options, {}))
         i += 3
     if not pictures:
         return None
     links = '<p>' + ' · '.join(others) + '</p>' if others else ''
-    return '<div class="images">' + ''.join(pictures) + '</div>' + links
+    gallery_html = ''.join(screenshot(root, href, caption, images) for href, caption in pictures)
+    return '<div class="images">' + gallery_html + '</div>' + links
 
 
-def render(source):
+def guide_data(source, images):
+    """Bind markers only to evidence already admitted by screenshot()."""
+    if source is None:
+        return "[]"
+    guides = json.loads(source.read_text(encoding="utf-8-sig"))
+    if not isinstance(guides, list):
+        raise ValueError("Expected a JSON array of review guides.")
+    seen = set()
+    for guide in guides:
+        if not isinstance(guide, dict) or set(guide) != {
+            "screenshot", "sha256", "width", "height", "marks", "question"
+        }:
+            raise ValueError("Each guide needs a screenshot, SHA-256, width, height, marks and question.")
+        name = guide["screenshot"]
+        if not isinstance(name, str) or name not in images or name in seen:
+            raise ValueError(f"Unknown or repeated guide screenshot {name!r}.")
+        seen.add(name)
+        path, digest = images[name]
+        if guide["sha256"] != digest:
+            raise ValueError(f"The guide for {name} belongs to a different capture.")
+        width, height = guide["width"], guide["height"]
+        if (type(width) is not int or type(height) is not int
+                or (width, height) != oriented_size(path)):
+            raise ValueError(f"Guide dimensions do not match {name}.")
+        question, marks = guide["question"], guide["marks"]
+        if not isinstance(question, str) or not question.strip() or not isinstance(marks, list) or not marks:
+            raise ValueError(f"Supply a question and at least one mark for {name}.")
+        for mark in marks:
+            if not isinstance(mark, list) or len(mark) not in (2, 4) or any(type(v) is not int for v in mark):
+                raise ValueError(f"Use integer [x, y] or [x, y, width, height] marks for {name}.")
+            x, y = mark[:2]
+            w, h = mark[2:] or (1, 1)
+            if not (0 <= x < x + w <= width and 0 <= y < y + h <= height):
+                raise ValueError(f"Mark outside {name} or empty box.")
+    return escape(json.dumps(guides))
+
+
+def oriented_size(path):
+    # Read metadata only. Match the browser's EXIF orientation, including JPEG.
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise ValueError("Install Pillow to validate review guides.") from exc
+    with Image.open(path) as image:
+        return image.size[::-1] if image.getexif().get(274) in (5, 6, 7, 8) else image.size
+
+
+def render(source, guides=None):
+    images = {}
     raw = source.read_bytes()
     root = source.parent
     md = MarkdownIt("commonmark", {"html": False}).enable("table")
@@ -75,7 +126,7 @@ def render(source):
 
     def local_image(renderer, items, index, options, env):
         item = items[index]
-        return screenshot(root, item.attrGet("src"), item.content)
+        return screenshot(root, item.attrGet("src"), item.content, images)
 
     md.add_render_rule("image", local_image)
     for i, token in enumerate(tokens):
@@ -96,7 +147,7 @@ def render(source):
                 label = name.split(" · ", 1)[0] if name.startswith("#") else name
                 links.append(f'<a href="#{anchor}">{escape(label)}</a>')
         elif token.type == "paragraph_open" and token.level == 0:
-            html = gallery(md, root, tokens[i + 1].children)
+            html = gallery(md, root, tokens[i + 1].children, images)
             if html:
                 token.hidden = tokens[i + 2].hidden = True
                 tokens[i + 1].type = "html_block"
@@ -112,7 +163,7 @@ def render(source):
     return Template((ASSETS / "report.html").read_text(encoding="utf-8")).substitute(
         title=escape(title), report=sha256(raw).hexdigest(), nav=" ".join(links),
         body=body, style=(ASSETS / "report.css").read_text(encoding="utf-8"),
-        script=script, digest=digest,
+        script=script, digest=digest, guides=guide_data(guides, images),
     )
 
 
@@ -120,6 +171,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("markdown", type=Path)
     parser.add_argument("-o", "--output", help="New .html filename in the same directory")
+    parser.add_argument("--guides", type=Path, help="Optional JSON questions and original-pixel markers")
     args = parser.parse_args()
     try:
         source = args.markdown.resolve(strict=True)
@@ -128,7 +180,7 @@ def main():
         target = source.with_name(args.output) if args.output else source.with_suffix(".html")
         if target.suffix.lower() != ".html" or ":" in target.name or "\\" in target.name:
             parser.error("Use an .html filename without directories.")
-        page = render(source)
+        page = render(source, args.guides)
         with target.open("x", encoding="utf-8", newline="\n") as output:
             output.write(page)
         print(target)
