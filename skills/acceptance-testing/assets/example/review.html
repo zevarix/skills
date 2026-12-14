@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-5qs/+iBy6NrKzRXX3A1zitsW4RlWnSMMADXZLZCDVo8='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-aIyxSYcbJlwc646qhYlFY0Tg2I/eZutoIY9IyVKM6Yg='; base-uri 'none'; form-action 'none'">
 <title>Demo Tasks · Worked example</title>
 <style>:root {
   color-scheme: light dark;
@@ -372,7 +372,8 @@ footer button { width: 100%; margin-top: .6rem }
       continue;
     }
     shots.push({
-      el, section, title: el.textContent, screenshot: decodeURIComponent(el.getAttribute('href')),
+      el, section, title: el.textContent,
+      screenshot: decodeURIComponent(el.dataset.path || el.getAttribute('href')),
       sha256: el.dataset.sha
     });
   }
@@ -749,8 +750,9 @@ footer button { width: 100%; margin-top: .6rem }
     byId('hint').hidden = true;
     if (!viewer.open) viewer.showModal();
     image.onerror = () => { loading.textContent = 'Cannot open ' + shot.screenshot; };
+    const src = shot.el.querySelector('img').src;
     image.onload = () => {
-      if (image.currentSrc !== shot.el.href) return;
+      if (image.currentSrc !== src) return;
       loading.hidden = true;
       frame.hidden = false;
       byId('zoom').disabled = false;
@@ -762,7 +764,7 @@ footer button { width: 100%; margin-top: .6rem }
       showGuide(shot);
       if (n) select(n);
     };
-    image.src = shot.el.href;
+    image.src = src;
   }
 
   shots.forEach(({el}, i) => {

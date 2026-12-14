@@ -10,7 +10,8 @@
       continue;
     }
     shots.push({
-      el, section, title: el.textContent, screenshot: decodeURIComponent(el.getAttribute('href')),
+      el, section, title: el.textContent,
+      screenshot: decodeURIComponent(el.dataset.path || el.getAttribute('href')),
       sha256: el.dataset.sha
     });
   }
@@ -387,8 +388,9 @@
     byId('hint').hidden = true;
     if (!viewer.open) viewer.showModal();
     image.onerror = () => { loading.textContent = 'Cannot open ' + shot.screenshot; };
+    const src = shot.el.querySelector('img').src;
     image.onload = () => {
-      if (image.currentSrc !== shot.el.href) return;
+      if (image.currentSrc !== src) return;
       loading.hidden = true;
       frame.hidden = false;
       byId('zoom').disabled = false;
@@ -400,7 +402,7 @@
       showGuide(shot);
       if (n) select(n);
     };
-    image.src = shot.el.href;
+    image.src = src;
   }
 
   shots.forEach(({el}, i) => {

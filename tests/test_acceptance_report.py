@@ -112,12 +112,159 @@ class GeneratorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build([item])
 
+    def test_portable_review_retains_original_notes(self):
+        source = EXAMPLE / "review.md"
+        guides = EXAMPLE / "guides.json"
+        approved = EXAMPLE / "review.html"
+        page = report.render(source, guides, portable_from=approved)
+        self.assertIn('data-report="' + digest(source) + '"', page)
+        self.assertIn("Does the empty list", page)
+        self.assertNotIn("demo.html", page)
+        self.assertIn("Demo source", page)
+        self.assertIn("img-src data:", page)
+        for name, title in [("before.png", "Before"), ("after.png", "After")]:
+            image = EXAMPLE / name
+            self.assertIn('data-path="' + name + '"', page)
+            self.assertIn('data-sha="' + digest(image) + '"', page)
+            self.assertIn('<span>' + title + '</span>', page)
+            self.assertIn('src="data:image/png;base64,' + b64encode(image.read_bytes()).decode() + '"', page)
+        self.assertEqual(report.render(source, guides), approved.read_text(encoding="utf-8"))
+
+    def test_portable_labels_exclude_link_destinations_and_titles(self):
+        approved = self.root / "review.html"
+        for level in ("##", "###"):
+            with self.subTest(level=level):
+                page = self.render(
+                    '# [Public **review**](logs/opaque-title.txt "hidden title")\n\n'
+                    f'{level} [Screen](logs/opaque-section.txt "hidden section")\n\n'
+                    '![See [result](logs/opaque-caption.txt)](screen.png)\n')
+                approved.write_text(page, encoding="utf-8")
+                self.assertIn('href="logs/opaque-section.txt"', page)
+                copy = report.render(self.source, portable_from=approved)
+                for hidden in ("opaque", "hidden title", "hidden section"):
+                    self.assertFalse(hidden in copy, hidden)
+                self.assertIn("<title>Public review</title>", copy)
+                self.assertIn('<a href="#screen">Screen</a>', copy)
+                self.assertIn("<span>See result</span>", copy)
+                self.assertEqual(approved.read_text(encoding="utf-8"), page)
+
+    def test_portable_requires_the_reviewed_inputs(self):
+        approved = self.root / "review.html"
+        original = self.render("[Capture](screen.png) · [Log](log.txt)\n\nSee [details](more.md).")
+        approved.write_text(original, encoding="utf-8")
+        (self.root / "log.txt").write_text("unlisted content", encoding="utf-8")
+        shutil.copyfile(EXAMPLE / "before.png", self.root / "extra.png")
+        cmd = [sys.executable, str(SKILL / "scripts" / "report.py"), str(self.source),
+               "--portable-from", str(approved), "-o", "send.html"]
+        built = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(built.returncode, 0, built.stderr)
+        output = self.root / "send.html"
+        page = output.read_text(encoding="utf-8")
+        for excluded in ("unlisted content", "log.txt", "more.md", "extra.png",
+                         b64encode((self.root / "extra.png").read_bytes()).decode()):
+            self.assertNotIn(excluded, page)
+        self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+        self.assertEqual(output.read_text(encoding="utf-8"), page)
+        output.unlink()
+        shutil.copyfile(self.root / "extra.png", self.root / "screen.png")
+        self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+        self.assertFalse(output.exists())
+        (self.root / "screen.png").unlink()
+        self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+        self.assertFalse(output.exists())
+        self.assertEqual(approved.read_text(encoding="utf-8"), original)
+
     def test_prebuilt_example_is_current(self):
         self.assertEqual(report.render(EXAMPLE / "review.md", EXAMPLE / "guides.json"),
                          (EXAMPLE / "review.html").read_text(encoding="utf-8"))
 
 
+class DeliveryTests(unittest.TestCase):
+    def test_isolated_https_handoff(self):
+        """Rehearse the access checks on loopback. No server ships in the skill."""
+        from http.client import HTTPSConnection
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import secrets
+        import ssl
+        from threading import Thread
+        import time
+
+        page = report.render(EXAMPLE / "review.md", EXAMPLE / "guides.json",
+                             portable_from=EXAMPLE / "review.html").encode()
+        secret = "reviewer:" + secrets.token_urlsafe()
+        auth = "Basic " + b64encode(secret.encode()).decode()
+
+        class Gateway(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                if time.monotonic() >= self.server.deadline:
+                    status = 410
+                elif self.headers.get("Authorization") != auth:
+                    status = 401
+                elif self.path != "/":
+                    status = 404
+                else:
+                    status = 200
+                self.send_response(status)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                if status == 200:
+                    self.wfile.write(page)
+
+        with tempfile.TemporaryDirectory() as folder:
+            cert, key = Path(folder) / "cert.pem", Path(folder) / "key.pem"
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+                            "-days", "1", "-subj", "/CN=localhost", "-addext",
+                            "subjectAltName=IP:127.0.0.1", "-keyout", key, "-out", cert],
+                           check=True, capture_output=True)
+            tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            tls.load_cert_chain(cert, key)
+            client = ssl.create_default_context(cafile=str(cert))
+
+        def request(path, credential=None):
+            connection = HTTPSConnection(*address, context=client, timeout=3)
+            try:
+                headers = {"Authorization": credential} if credential else {}
+                connection.request("GET", path, headers=headers)
+                response = connection.getresponse()
+                self.assertEqual(response.getheader("Cache-Control"), "no-store")
+                return response.status, response.read()
+            finally:
+                connection.close()
+
+        with HTTPServer(("127.0.0.1", 0), Gateway) as server:
+            server.socket = tls.wrap_socket(server.socket, server_side=True)
+            address = server.server_address
+            server.deadline = time.monotonic() + 60
+            thread = Thread(target=server.serve_forever, args=(0.05,))
+            thread.start()
+            try:
+                self.assertEqual(request("/"), (401, b""))
+                self.assertEqual(request("/", "Basic invalid"), (401, b""))
+                self.assertEqual(request("/demo.html", auth), (404, b""))
+                self.assertEqual(request("/", auth), (200, page))
+                server.deadline = time.monotonic() + 0.05
+                time.sleep(0.06)
+                self.assertEqual(request("/", auth), (410, b""))
+                server.deadline = time.monotonic() + 60
+                self.assertEqual(request("/", auth), (200, page))
+            finally:
+                server.shutdown()
+                thread.join()
+        with self.assertRaises(ConnectionRefusedError):
+            request("/", auth)
+
+
 class BrowserTests(unittest.TestCase):
+    gallery = EXAMPLE / "review.html"
+    scale = 1
+
+    def expect_image(self, image, name):
+        expect(image).to_have_attribute("src", (EXAMPLE / name).as_uri())
+
     def test_resize_existing_box(self):
         with sync_playwright() as pw:
             channel = os.environ.get("REPORT_BROWSER_CHANNEL")
@@ -127,7 +274,7 @@ class BrowserTests(unittest.TestCase):
                     page = browser.new_page(viewport={"width": width, "height": 760},
                                             device_scale_factor=scale, offline=True)
                     page.set_default_timeout(2500)
-                    page.goto((EXAMPLE / "review.html").as_uri())
+                    page.goto(self.gallery.as_uri())
                     key = "acceptance-notes-v1:" + digest(EXAMPLE / "review.md")
                     box = dict(id=7, index=1, x=100, y=80, width=800, height=450,
                                boxWidth=160, boxHeight=121, note="Earlier box",
@@ -205,9 +352,9 @@ class BrowserTests(unittest.TestCase):
             channel = os.environ.get("REPORT_BROWSER_CHANNEL")
             browser = pw.chromium.launch(**({"channel": channel} if channel else {}))
             page = browser.new_page(viewport={"width": 1280, "height": 820},
-                                    offline=True, color_scheme="light")
+                                    offline=True, color_scheme="light", device_scale_factor=self.scale)
             page.set_default_timeout(3500)
-            page.goto((EXAMPLE / "review.html").as_uri())
+            page.goto(self.gallery.as_uri())
             # A pre-guide review used the same report digest and screenshot index.
             saved = [dict(id=41, index=1, x=70, y=40, width=800, height=450,
                           sha256=digest(EXAMPLE / "after.png"), note="Earlier note")]
@@ -231,18 +378,18 @@ class BrowserTests(unittest.TestCase):
             field.fill("2")
             page.locator("#rv-title").click()
             expect(field).to_have_value("1", timeout=1200)
-            expect(image).to_have_attribute("src", re.compile(r"/before\.png$"))
+            self.expect_image(image, "before.png")
             for bad in ("", "0", "-1", "1.5", "abc", "3"):
                 field.fill(bad)
                 field.press("Enter")
                 self.assertIn("1 to 2", field.evaluate("e => e.validationMessage"))
-                expect(image).to_have_attribute("src", re.compile(r"/before\.png$"))
+                self.expect_image(image, "before.png")
             field.press("Escape")
             expect(field).to_have_value("1")
             page.keyboard.press("g")
             field.fill("2")
             field.press("ArrowLeft")
-            expect(image).to_have_attribute("src", re.compile(r"/before\.png$"))
+            self.expect_image(image, "before.png")
             field.press("Enter")
             expect(question).to_contain_text("Add task")
 
@@ -320,7 +467,7 @@ class BrowserTests(unittest.TestCase):
             field.press("Enter")
             field.press("Escape")
             expect(editor).to_have_value("Guide pointg")
-            expect(image).to_have_attribute("src", re.compile(r"/after\.png$"))
+            self.expect_image(image, "after.png")
             page.keyboard.press("Escape")
             page.locator(".review .export").click()
             with page.expect_download() as event:
@@ -345,9 +492,9 @@ class BrowserTests(unittest.TestCase):
             channel = os.environ.get("REPORT_BROWSER_CHANNEL")
             browser = pw.chromium.launch(**({"channel": channel} if channel else {}))
             context = browser.new_context(viewport={"width": 1000, "height": 750},
-                                          accept_downloads=True, offline=True)
+                                          accept_downloads=True, offline=True, device_scale_factor=self.scale)
             page = context.new_page()
-            page.goto((EXAMPLE / "review.html").as_uri())
+            page.goto(self.gallery.as_uri())
             expect(page.locator("a.image")).to_have_count(2)
             page.locator("a.image").first.click()
             img = page.locator("#rv-image")
@@ -417,6 +564,23 @@ class BrowserTests(unittest.TestCase):
                 self.assertEqual(n["sha256"], digest(EXAMPLE / filename))
                 self.assertEqual((n["width"], n["height"]), (800, 450))
             browser.close()
+
+
+class PortableBrowserTests(BrowserTests):
+    """Repeat the browser contract with just one file and no evidence directory."""
+    scale = 2
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        page = report.render(EXAMPLE / "review.md", EXAMPLE / "guides.json",
+                             portable_from=EXAMPLE / "review.html")
+        self.gallery = Path(folder.name) / "standalone.html"
+        self.gallery.write_text(page, encoding="utf-8")
+
+    def expect_image(self, image, name):
+        data = b64encode((EXAMPLE / name).read_bytes()).decode()
+        expect(image).to_have_attribute("src", "data:image/png;base64," + data)
 
 
 if __name__ == "__main__":
