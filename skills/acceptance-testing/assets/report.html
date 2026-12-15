@@ -81,15 +81,15 @@
     <button id="rv-back">Close</button>
   </header>
   <div class="panel">
-    <div id="rv-index"></div>
-    <div id="rv-output" hidden>
-      <p>Share this file or paste the text into your chat. It includes the screenshot references and pin locations. The images stay on your device.</p>
-      <textarea readonly aria-label="All notes as JSON" rows="10"></textarea>
+    <div class="tools">
+      <button id="rv-copy">Copy JSON</button>
+      <button class="primary" id="rv-download">Download JSON</button>
     </div>
     <small id="rv-status" role="status"></small>
-    <div class="tools">
-      <button id="rv-copy">Copy notes</button>
-      <button class="primary" id="rv-download">Download JSON</button>
+    <div id="rv-index"></div>
+    <div id="rv-output" hidden>
+      <p>Attach the JSON file or use <strong>Copy JSON</strong> and paste all the text into your chat. If no file appears, you can still copy the complete text below. Images stay on your device.</p>
+      <textarea readonly aria-label="All notes as JSON" rows="10"></textarea>
     </div>
   </div>
 </dialog>

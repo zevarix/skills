@@ -112,7 +112,11 @@ Click a point or drag around a region, type your note and choose **Done**. Use *
 
 To resize a saved box, select its number or its entry in the notes list. Drag a yellow corner in Fit or 100% and release to save. Press Escape during the drag to cancel. With the note selected, Ctrl + Alt + arrow keys adjust the right or bottom edge by one original pixel. Add Shift for ten. Dragging on an empty area starts a new note.
 
-Choose **Export** and download the JSON or copy the text before leaving. Browser storage can be cleared or unavailable. The export includes your words, image names and locations, section titles, dimensions and checksums. Send it privately to the report owner.
+Choose **Export** before leaving. Use **Download JSON** and check that the named file appears in your downloads. Some embedded browsers silently suppress downloads. The viewer cannot confirm that the file was saved.
+
+You can always choose **Copy JSON** instead. If clipboard access fails, copy the selected text with Ctrl+C, Command+C or your device’s Copy action. Paste the complete text, from the opening brace to the final closing brace, into your private conversation with the report owner. Check the pasted text or attachment before closing the report.
+
+Browser storage can be cleared or unavailable. The export includes your words, image names and locations, section titles, dimensions and checksums. Images stay on your device.
 
 ## Turn notes into findings
 
