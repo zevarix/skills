@@ -462,7 +462,10 @@
     }
   };
 
+  // A clipboard permission prompt can outlive the dialog or a newer action.
+  let exportAction = 0;
   function showSummary(exporting) {
+    exportAction++;
     byId('heading').textContent = (exporting ? 'Export ' : 'Review ') + countLabel(notes.length);
     byId('status').textContent = '';
     byId('index').hidden = exporting;
@@ -484,10 +487,14 @@
   for (const button of document.querySelectorAll('.export')) button.onclick = () => showSummary(true);
   byId('back').onclick = () => summary.close();
   byId('copy').onclick = async () => {
+    const action = ++exportAction;
+    byId('status').textContent = '';
     try {
       await navigator.clipboard.writeText(json.value);
+      if (!summary.open || action !== exportAction) return;
       byId('status').textContent = 'Copied the complete JSON. Paste it into your chat.';
     } catch {
+      if (!summary.open || action !== exportAction) return;
       byId('output').hidden = false;
       json.focus();
       json.select();
@@ -495,6 +502,7 @@
     }
   };
   byId('download').onclick = () => {
+    exportAction++;
     byId('output').hidden = false;
     try {
       const link = document.createElement('a');

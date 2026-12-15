@@ -304,9 +304,12 @@ class BrowserTests(unittest.TestCase):
                 self.assertEqual(note[field], saved[0][field])
 
             # Suppress the browser action without a signal, then reject it explicitly.
+            page.locator("#rv-back").click()
+            page.locator(".review .export").click()
+            expect(status).to_have_text("")
             page.evaluate("() => { HTMLAnchorElement.prototype.click = () => {} }")
             download.click()
-            expect(status).to_contain_text("Copy JSON")
+            expect(status).to_contain_text("If it’s missing, use Copy JSON.")
             page.evaluate("() => { HTMLAnchorElement.prototype.click = () => { throw new Error('blocked') } }")
             download.click()
             expect(status).to_contain_text("unavailable")
@@ -328,6 +331,32 @@ class BrowserTests(unittest.TestCase):
             page.keyboard.press("Escape")
             page.reload()
             self.assertEqual(page.evaluate("k => JSON.parse(localStorage.getItem(k))", key), saved)
+
+            # A late clipboard result belongs to the export that started it.
+            page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+                value: {writeText: () => new Promise((resolve, reject) => {
+                    window.finishCopy = resolve;
+                    window.failCopy = reject;
+                })}
+            })""")
+            page.locator(".review .export").click()
+            copy.click()
+            page.locator("#rv-back").click()
+            page.locator("a.image").last.click()
+            page.locator('.pin[data-number="4"]').click()
+            page.locator("#rv-text").fill("Revised answer")
+            page.locator("#rv-close").click()
+            page.locator(".review .export").click()
+            page.evaluate("window.finishCopy()")
+            self.assertEqual(status.text_content(), "")
+            self.assertEqual(json.loads(output.input_value())["notes"][0]["note"], "Revised answer")
+
+            copy.click()
+            with page.expect_download():
+                download.click()
+            page.evaluate("window.failCopy()")
+            expect(status).to_contain_text("Check your downloads")
+            expect(output).not_to_be_focused()
             browser.close()
 
     def test_resize_existing_box(self):
