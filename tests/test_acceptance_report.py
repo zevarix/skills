@@ -265,6 +265,71 @@ class BrowserTests(unittest.TestCase):
     def expect_image(self, image, name):
         expect(image).to_have_attribute("src", (EXAMPLE / name).as_uri())
 
+    def test_return_complete_json_when_download_or_clipboard_is_blocked(self):
+        with sync_playwright() as pw:
+            channel = os.environ.get("REPORT_BROWSER_CHANNEL")
+            browser = pw.chromium.launch(**({"channel": channel} if channel else {}))
+            page = browser.new_page(viewport={"width": 390, "height": 650}, offline=True)
+            page.set_default_timeout(2500)
+            page.goto(self.gallery.as_uri())
+            report_hash = digest(EXAMPLE / "review.md")
+            key = "acceptance-notes-v1:" + report_hash
+            saved = [dict(id=4, index=1, x=18, y=25, width=800, height=450,
+                          boxWidth=22, boxHeight=13, note="Yes — café ✓\n日本語",
+                          sha256=digest(EXAMPLE / "after.png"))]
+            page.evaluate("([k, data]) => localStorage.setItem(k, data)", [key, json.dumps(saved)])
+            page.reload()
+            page.locator("a.image").last.click()
+            page.locator('.pin[data-number="4"]').click()
+            page.locator("#rv-text").press("Control+Alt+ArrowRight")
+            saved[0]["boxWidth"] += 1
+            page.reload()
+            page.locator(".review .export").click()
+            copy = page.get_by_role("button", name="Copy JSON", exact=True)
+            download = page.get_by_role("button", name="Download JSON", exact=True)
+            status = page.locator("#rv-status")
+            output = page.locator("#rv-output textarea")
+            expect(copy).to_be_in_viewport()
+            expect(download).to_be_in_viewport()
+            with page.expect_download() as event:
+                download.click()
+            raw = event.value.path().read_text(encoding="utf-8")
+            payload = json.loads(raw)
+            self.assertEqual(payload["format"], "acceptance-notes/v1")
+            self.assertEqual(payload["markdownSha256"], report_hash)
+            self.assertEqual(len(payload["notes"]), 1)
+            note = payload["notes"][0]
+            self.assertEqual((note["type"], note["screenshot"]), ("box", "after.png"))
+            for field in saved[0].keys() - {"index"}:
+                self.assertEqual(note[field], saved[0][field])
+
+            # Suppress the browser action without a signal, then reject it explicitly.
+            page.evaluate("() => { HTMLAnchorElement.prototype.click = () => {} }")
+            download.click()
+            expect(status).to_contain_text("Copy JSON")
+            page.evaluate("() => { HTMLAnchorElement.prototype.click = () => { throw new Error('blocked') } }")
+            download.click()
+            expect(status).to_contain_text("unavailable")
+            # Stub clipboard access so these checks never replace a user's clipboard.
+            page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+                configurable: true, value: {writeText: async text => { window.copied = text }}
+            })""")
+            copy.click()
+            expect(status).to_contain_text("Copied")
+            self.assertEqual(page.evaluate("window.copied"), raw)
+            for clipboard in ("{writeText: async () => { throw new Error('denied') }}", "undefined"):
+                page.evaluate(f"Object.defineProperty(navigator, 'clipboard', {{value: {clipboard}}})")
+                copy.click()
+                expect(status).to_contain_text("Ctrl+C")
+                expect(output).to_be_focused()
+                selected = output.evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
+                self.assertEqual(selected, raw)
+                self.assertEqual(json.loads(selected), payload)
+            page.keyboard.press("Escape")
+            page.reload()
+            self.assertEqual(page.evaluate("k => JSON.parse(localStorage.getItem(k))", key), saved)
+            browser.close()
+
     def test_resize_existing_box(self):
         with sync_playwright() as pw:
             channel = os.environ.get("REPORT_BROWSER_CHANNEL")

@@ -486,22 +486,27 @@
   byId('copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(json.value);
-      byId('status').textContent = 'Copied. Paste into your chat.';
+      byId('status').textContent = 'Copied the complete JSON. Paste it into your chat.';
     } catch {
       byId('output').hidden = false;
       json.focus();
       json.select();
-      byId('status').textContent = 'Press Ctrl+C or Command+C to copy the selected text.';
+      byId('status').textContent = 'Press Ctrl+C or Command+C, or tap Copy for the selected text. Paste everything into your chat.';
     }
   };
   byId('download').onclick = () => {
-    const link = document.createElement('a');
-    link.download = 'acceptance-notes-' + document.body.dataset.report.slice(0, 10) + '.json';
-    link.href = URL.createObjectURL(new Blob([json.value], {type: 'application/json'}));
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     byId('output').hidden = false;
-    byId('status').textContent = 'If the download did not open, use Copy notes.';
+    try {
+      const link = document.createElement('a');
+      link.download = 'acceptance-notes-' + document.body.dataset.report.slice(0, 10) + '.json';
+      const url = URL.createObjectURL(new Blob([json.value], {type: 'application/json'}));
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      link.href = url;
+      link.click();
+      byId('status').textContent = 'Check your downloads for ' + link.download + '. If it’s missing, use Copy JSON.';
+    } catch {
+      byId('status').textContent = 'Download unavailable. Use Copy JSON or select all the text below.';
+    }
   };
   counts();
   $('.review').hidden = false;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-aIyxSYcbJlwc646qhYlFY0Tg2I/eZutoIY9IyVKM6Yg='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-Iz6FZWEgaOaVfcJOK37oXcxgvA9oZs97KuY4PnYs0GY='; base-uri 'none'; form-action 'none'">
 <title>Demo Tasks · Worked example</title>
 <style>:root {
   color-scheme: light dark;
@@ -221,7 +221,7 @@ aside .panel { flex: 1 }
 .entry small { color: var(--link); font-weight: 650; margin-bottom: .2rem }
 footer { padding: .9rem 1rem; border-top: 1px solid var(--line) }
 footer button { width: 100%; margin-top: .6rem }
-#rv-summary .tools { justify-content: flex-end; margin-top: 1rem }
+#rv-summary .tools { justify-content: flex-start; margin-bottom: .75rem }
 @media (max-width: 50rem) {
   .review span { display: none }
   .review { justify-content: space-between }
@@ -348,15 +348,15 @@ footer button { width: 100%; margin-top: .6rem }
     <button id="rv-back">Close</button>
   </header>
   <div class="panel">
-    <div id="rv-index"></div>
-    <div id="rv-output" hidden>
-      <p>Share this file or paste the text into your chat. It includes the screenshot references and pin locations. The images stay on your device.</p>
-      <textarea readonly aria-label="All notes as JSON" rows="10"></textarea>
+    <div class="tools">
+      <button id="rv-copy">Copy JSON</button>
+      <button class="primary" id="rv-download">Download JSON</button>
     </div>
     <small id="rv-status" role="status"></small>
-    <div class="tools">
-      <button id="rv-copy">Copy notes</button>
-      <button class="primary" id="rv-download">Download JSON</button>
+    <div id="rv-index"></div>
+    <div id="rv-output" hidden>
+      <p>Attach the JSON file or use <strong>Copy JSON</strong> and paste all the text into your chat. If no file appears, you can still copy the complete text below. Images stay on your device.</p>
+      <textarea readonly aria-label="All notes as JSON" rows="10"></textarea>
     </div>
   </div>
 </dialog>
@@ -848,22 +848,27 @@ footer button { width: 100%; margin-top: .6rem }
   byId('copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(json.value);
-      byId('status').textContent = 'Copied. Paste into your chat.';
+      byId('status').textContent = 'Copied the complete JSON. Paste it into your chat.';
     } catch {
       byId('output').hidden = false;
       json.focus();
       json.select();
-      byId('status').textContent = 'Press Ctrl+C or Command+C to copy the selected text.';
+      byId('status').textContent = 'Press Ctrl+C or Command+C, or tap Copy for the selected text. Paste everything into your chat.';
     }
   };
   byId('download').onclick = () => {
-    const link = document.createElement('a');
-    link.download = 'acceptance-notes-' + document.body.dataset.report.slice(0, 10) + '.json';
-    link.href = URL.createObjectURL(new Blob([json.value], {type: 'application/json'}));
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     byId('output').hidden = false;
-    byId('status').textContent = 'If the download did not open, use Copy notes.';
+    try {
+      const link = document.createElement('a');
+      link.download = 'acceptance-notes-' + document.body.dataset.report.slice(0, 10) + '.json';
+      const url = URL.createObjectURL(new Blob([json.value], {type: 'application/json'}));
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      link.href = url;
+      link.click();
+      byId('status').textContent = 'Check your downloads for ' + link.download + '. If it’s missing, use Copy JSON.';
+    } catch {
+      byId('status').textContent = 'Download unavailable. Use Copy JSON or select all the text below.';
+    }
   };
   counts();
   $('.review').hidden = false;
