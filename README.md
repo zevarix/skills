@@ -60,6 +60,16 @@ Tell your agent, “Use Next Workflow for this project.” Agree on a task and w
 
 [Read the Next Workflow skill](skills/next-workflow/SKILL.md).
 
+## Instant Workflow
+
+Break complex work into bounded, verifiable turns when execution capabilities are limited. Track progress, park and resume named workstreams, and prepare useful work during connector cooldowns. Use interactive Next controls where supported, with a plain-text fallback.
+
+```sh
+npx skills add zevarix/skills --skill instant-workflow --agent codex --copy
+```
+
+Try asking, “Make a plan and break it into steps you can accomplish in Instant.” [Read the skill](skills/instant-workflow/SKILL.md).
+
 ## Intake Workflow
 
 Turn a user request and design references into a concise brief and observable acceptance criteria.
