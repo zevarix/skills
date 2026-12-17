@@ -18,4 +18,10 @@ Use a linked evidence heading by default whenever work produces an inspectable r
 
 ## Action labels
 
-Match the control to the actual user decision: Next for authorized continuation, Resume for parked work, Retry only after safe reconciliation, and Approve & next for a clearly described retained decision. An approval control must submit explicit authorization for the stated scope, not a generic continuation. Never imply approval has already been granted or hide consequential actions behind a generic label.
+Match the control to the actual user decision: Next for authorized continuation, Resume for parked work, Check CI when the next step is reading a run's result, Investigate when the next step is diagnosis rather than a fix, Retry only after safe reconciliation, and Approve & next for a clearly described retained decision. An approval control must submit explicit authorization for the stated scope, not a generic continuation. Never imply approval has already been granted or hide consequential actions behind a generic label.
+
+## Dashboard layout
+
+The presentation that proved itself in use is a compact engineering dashboard, not equally prominent workstream cards: expand the active workstream (large completed/total count, percentage, green progress bar, completed and pending milestones, functional contextual continuation button, clickable evidence links), condense blocked parents and parked grandparents to single lines with their state and progress, and keep explanatory prose outside the dashboard minimal. Preserve fenced code blocks for commands, scripts and diagnostic output so native copy functionality remains available; buttons carry continuation, links carry evidence, code blocks carry copyable text.
+
+Use genuine interactive controls only when the current runtime supports them. Otherwise provide an explicitly identified static fallback; never present decorative bracketed text as a functional button.
