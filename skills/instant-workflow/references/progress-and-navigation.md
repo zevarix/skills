@@ -11,3 +11,7 @@ When a connector is unavailable, show the blocker and offer useful independent p
 Plain-text fallback: **Documentation campaign — 3/5 (60%)**. Next: validate examples. Continue with `next — Documentation campaign`.
 
 A button is equivalent to a user submitting that continuation phrase. It grants no additional authority and must not initiate automatic loops or background work.
+
+## Evidence and observability
+
+Use a linked evidence heading by default whenever work produces an inspectable result. For a pull request, show its linked number and title, a short hint such as "Open the PR to monitor CI and inspect changes before continuing", relevant diff metrics, individual check names and statuses, and the exact candidate revision. Link individual runs when available. Distinguish pending, running, passed, failed, skipped and unknown; never reuse stale checks for a newer revision. Label last-observed status honestly. Apply the same pattern to issues, deployments, documents, artifacts and acceptance reports. Keep evidence above or beside the campaign progress and Next control, not buried in earlier messages. Avoid redundant controls or metrics that do not help the user decide.
