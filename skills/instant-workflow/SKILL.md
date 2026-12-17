@@ -36,7 +36,7 @@ Maintain separate campaign names, objectives, completed and remaining steps, nex
 
 ## Present progress
 
-End substantive turns with a compact progress summary and next action. When supported, render a functional Next button that submits the appropriate continuation request, including the campaign name when multiple workstreams exist. Show verified counts, progress bars, relevant phase and meaningful blockers. Use a compact selector for active or parked campaigns. Fall back to Markdown and an explicit continuation phrase. Explain material plan changes; do not count preparation as completion of execution. See [progress and navigation](references/progress-and-navigation.md) and [worked examples](references/worked-examples.md).
+End substantive turns with a compact progress summary and next action. When supported, render a functional Next button that submits the appropriate continuation request, including the campaign name when multiple workstreams exist. Show verified counts, progress bars, relevant phase and meaningful blockers. Use a compact selector for active or parked campaigns. Fall back to Markdown and an explicit continuation phrase. Explain material plan changes; do not count preparation as completion of execution. Surface clickable evidence links by default alongside continuation controls: owning issue, PR, CI run, deployment or artifact as applicable. Add a short contextual hint explaining what the user can inspect. Bind validation status to the exact revision and distinguish last observed status from live monitoring. See [progress and navigation](references/progress-and-navigation.md) and [worked examples](references/worked-examples.md).
 
 ## Boundaries
 
