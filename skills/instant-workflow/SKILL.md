@@ -44,12 +44,10 @@ Respect current user authorization and owning project instructions. Do not bypas
 
 ## Qualify capabilities empirically
 
+Assess reasoning quality, engineering initiative, successful execution, and persistence across turns separately. Do not infer one from another or from a model label.
+
 Distinguish known capability, available connector, authenticated connector, authorized operation, proven successful execution, explicit provider failure and unattempted execution. A missing tool result is not proof of a connector failure, and an unavailable reasoning escalation is not proof that remote engineering cannot proceed. Qualify by attempting a harmless bounded operation and recording the result, not by trusting the selected model label. Distinguish suspected cooldowns from confirmed limits; request explicit connector selection when necessary; stop repetitive continuation loops that produce no execution evidence; offer useful offline preparation; batch coherent remote operations into bounded scripts where appropriate; escalate reasoning temporarily when available and genuinely beneficial; and support portable execution handoffs to another qualified agent or provider when this session cannot execute.
 
 ## Recover across sessions
 
 Preserve workstream hierarchy and progress, exact revisions and evidence, decisions and delegated authority, pending effects, current gates, next safe action, and required connectors and execution environments. Recover through Session Continuity where available rather than inventing a parallel checkpoint system. A handoff retains the active workstream, exact next action, connector requirements and unresolved gates so a fresh session — or a different agent — can continue without re-deriving settled decisions.
-
-## Dogfood and qualify
-
-Use this workflow while developing it. Judge a session on four separate dimensions: reasoning quality, engineering initiative, successful tool execution, and persistence across turns; strength in one does not imply the others. Preliminary observation (five Instant conversations in one day: two mostly ineffective, two surprisingly strong, one exceptionally strong until tool execution stopped) is observational evidence only, not proof of model routing or any backend mechanism. To qualify repeatably: run the same bounded campaign shape across several fresh conversations, score each dimension per conversation, and compare within-conversation consistency against between-conversation variability before drawing conclusions about a tier or provider.
