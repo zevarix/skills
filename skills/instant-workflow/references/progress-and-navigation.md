@@ -22,6 +22,6 @@ Match the control to the actual user decision: Next for authorized continuation,
 
 ## Dashboard layout
 
-The presentation that proved itself in use is a compact engineering dashboard, not equally prominent workstream cards: expand the active workstream (large completed/total count, percentage, green progress bar, completed and pending milestones, functional contextual continuation button, clickable evidence links), condense blocked parents and parked grandparents to single lines with their state and progress, and keep explanatory prose outside the dashboard minimal. Preserve fenced code blocks for commands, scripts and diagnostic output so native copy functionality remains available; buttons carry continuation, links carry evidence, code blocks carry copyable text.
+Use a compact dashboard. Give the active workstream the most space: show a prominent completed/total count, percentage, green progress bar, completed and pending milestones, a contextual continuation control, and clickable evidence links. Show blocked parent and parked ancestor workstreams on one line each with their status and progress. Keep prose outside the dashboard brief. Use fenced code blocks for copyable commands, scripts, and diagnostic output; use controls for continuation and links for evidence.
 
 Use genuine interactive controls only when the current runtime supports them. Otherwise provide an explicitly identified static fallback; never present decorative bracketed text as a functional button.
