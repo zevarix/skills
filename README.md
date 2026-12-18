@@ -209,6 +209,7 @@ npx skills add zevarix/skills --skill '*' --agent codex --copy
 ```
 
 Browse the collection on [skills.sh](https://skills.sh/zevarix/skills). For ChatGPT surfaces that support standalone skills, download a skill directory with its supporting files and upload it through the Skills page.
+For existing installations, follow the [ChatGPT skill synchronization and verification guide](docs/chatgpt-skill-sync.md).
 
 ## CI checks
 
