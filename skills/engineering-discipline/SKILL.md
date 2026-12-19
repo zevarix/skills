@@ -30,4 +30,18 @@ Apply the same judgment to engineering ceremony: use existing tools and task rec
 
 When a tradeoff matters, explain the current need, simpler alternative, and reason for the choice in the existing discussion or review. Routine choices need no new artifact.
 
+## Pull requests and independent review
+
+Independent review supplements engineering discipline; it never replaces the implementing agent's responsibility for correctness, testing, and self-review.
+
+- **Review readiness.** Keep pull requests in draft while implementation, testing, and self-review remain incomplete. Mark them ready for review only when genuinely ready for independent evaluation.
+- **Reviewer awareness.** When automated reviewers are configured, understand their triggers, availability, usage limits, and costs. Avoid premature, redundant, or unnecessary review requests.
+- **Review findings.** Evaluate findings on their merits. Correct legitimate issues and document the reasoning for dismissing findings where appropriate.
+- **Review freshness.** When substantive changes invalidate a previous review, obtain another review before merging where available. Request it manually when automatic re-review is not configured.
+- **Reviewer availability.** If an optional reviewer is unavailable because of exhausted usage allowances, service outages, licensing restrictions, or other limitations, continue work and inform the operator. Record the review as unavailable rather than passed. Use a suitable alternative reviewer when available and justified.
+- **Repository requirements.** Honor established review requirements and merge protections. Do not circumvent mandatory review gates or introduce additional mandatory gates without justification.
+- **Reviewer context.** Where supported and beneficial, tailor reviewer instructions to the repository's architecture, coding standards, testing requirements, and known risks.
+
+This skill does not require any particular review provider, paid subscription, automated reviewer, or additional tooling. The absence of optional independent review must not prevent otherwise authorized work from progressing.
+
 See [decision examples](references/decision-examples.md) for a testing lab, Rust boundaries, dependencies, and process. Selected scope-inspection and reuse ideas are adapted from Ponytail; see [upstream attribution](references/upstream-notice.md).
