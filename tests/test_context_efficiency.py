@@ -1748,6 +1748,138 @@ class CliDocumentationAndTerminologyTests(unittest.TestCase):
         self.assertEqual(p_git_tr.returncode, ce.EXIT_OK, p_git_tr.stderr)
         self.assertTrue(json.loads(p_git_tr.stdout)["traceability"]["valid"])
 
+    def test_ce04_traceability_null_and_non_string_companion_fields_fail_closed(self) -> None:
+        repo = self.root / "trace_null_repo"
+        agents = write_text(repo, "AGENTS.md", "# Acme\nCore rules.\n")
+        file_rep_json = write_text(
+            self.root,
+            "file_rep.json",
+            json.dumps(ce.measure_single_file(agents, self.tok, label="base")),
+        )
+        dir_rep_json = write_text(
+            self.root,
+            "dir_rep.json",
+            json.dumps(ce.measure_directory(repo, self.tok, label="base")),
+        )
+
+        # 1. JSON null on required companion fields MUST trigger blocking defects (exit 1 with --fail-on-regression)
+        null_cases = [
+            (
+                "null-authorization",
+                {
+                    "schema_version": 1,
+                    "requirements": [
+                        {
+                            "id": "REQ-AUTH",
+                            "category": "safety",
+                            "status": "Intentionally retired with authorization",
+                            "authorization": None,
+                        }
+                    ],
+                },
+                "unauthorized_retirement",
+                "critical",
+            ),
+            (
+                "null-superseded-by",
+                {
+                    "schema_version": 1,
+                    "requirements": [
+                        {
+                            "id": "REQ-SUP",
+                            "category": "workflow",
+                            "status": "Explicitly superseded",
+                            "superseded_by": None,
+                        }
+                    ],
+                },
+                "unreferenced_supersession",
+                "high",
+            ),
+            (
+                "null-verified-discovery-path",
+                {
+                    "schema_version": 1,
+                    "requirements": [
+                        {
+                            "id": "REQ-RELOC",
+                            "category": "safety",
+                            "status": "Relocated with verified discovery path",
+                            "verified_discovery_path": None,
+                        }
+                    ],
+                },
+                "unverified_relocation",
+                "high",
+            ),
+        ]
+
+        for label, payload, expected_defect, expected_sev in null_cases:
+            with self.subTest(null_case=label):
+                # Direct validator check (both with and without repo_root)
+                for rr in (None, repo):
+                    res = ce.validate_traceability_matrix(payload, repo_root=rr)
+                    self.assertFalse(res["valid"])
+                    self.assertEqual(res["blocking_defects_count"], 1)
+                    self.assertEqual(res["blocking_defects"][0]["defect_type"], expected_defect)
+                    self.assertEqual(res["blocking_defects"][0]["severity"], expected_sev)
+
+                # CLI compare --fail-on-regression MUST exit 1 on both single-file and dir reports
+                tr_file = write_text(self.root, f"tr_{label}.json", json.dumps(payload))
+                for rep_path in (file_rep_json, dir_rep_json):
+                    proc = run_cli(
+                        "compare",
+                        "--baseline",
+                        str(rep_path),
+                        "--candidate",
+                        str(rep_path),
+                        "--traceability",
+                        str(tr_file),
+                        "--fail-on-regression",
+                        "--format",
+                        "json",
+                    )
+                    self.assertEqual(proc.returncode, ce.EXIT_RUNTIME_ERROR, proc.stderr)
+                    out = json.loads(proc.stdout)
+                    self.assertFalse(out["traceability"]["valid"])
+                    self.assertEqual(out["traceability"]["blocking_defects"][0]["defect_type"], expected_defect)
+
+        # 2. category: null defaults to "general" (NOT literal "none")
+        cat_null = ce.validate_traceability_matrix(
+            {"schema_version": 1, "requirements": [{"id": "REQ-CAT", "category": None, "status": "Unresolved"}]}
+        )
+        self.assertFalse(cat_null["valid"])
+        self.assertEqual(cat_null["blocking_defects"][0]["category"], "general")
+        self.assertEqual(cat_null["blocking_defects"][0]["severity"], "high")
+
+        # 3. Non-string values for authorization, superseded_by, verified_discovery_path, category MUST exit 2
+        non_string_cases = [
+            {"id": "R1", "status": "Intentionally retired with authorization", "authorization": 123},
+            {"id": "R1", "status": "Intentionally retired with authorization", "authorization": ["PR #1"]},
+            {"id": "R1", "status": "Explicitly superseded", "superseded_by": True},
+            {"id": "R1", "status": "Relocated with verified discovery path", "verified_discovery_path": 42},
+            {"id": "R1", "status": "Preserved", "category": 999},
+            {"id": "R1", "status": "Preserved", "category": ["safety"]},
+            {"id": "R1", "status": "Preserved", "authorization": {"user": "owner"}},
+        ]
+        for idx, req_obj in enumerate(non_string_cases):
+            with self.subTest(non_string_idx=idx, req_obj=req_obj):
+                tr_file = write_text(
+                    self.root,
+                    f"tr_badtype_{idx}.json",
+                    json.dumps({"schema_version": 1, "requirements": [req_obj]}),
+                )
+                proc = run_cli(
+                    "compare",
+                    "--baseline",
+                    str(dir_rep_json),
+                    "--candidate",
+                    str(dir_rep_json),
+                    "--traceability",
+                    str(tr_file),
+                )
+                self.assertEqual(proc.returncode, ce.EXIT_USAGE_ERROR, f"Expected exit 2 for {req_obj}")
+
 
 if __name__ == "__main__":
     unittest.main()

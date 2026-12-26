@@ -2440,6 +2440,25 @@ def measure_directory(
     }
 
 
+def _extract_optional_str_field(
+    item: dict[str, Any],
+    field: str,
+    rid: str,
+    default: str = "",
+) -> str:
+    """Return stripped string value for an optional traceability field, rejecting non-strings."""
+    val = item.get(field)
+    if val is None:
+        return default
+    if not isinstance(val, str):
+        raise ConfigError(
+            f"Requirement '{rid}' field '{field}' must be a string (or null/omitted), "
+            f"got {type(val).__name__}."
+        )
+    stripped = val.strip()
+    return stripped if stripped else default
+
+
 def validate_traceability_matrix(
     matrix: Any,
     repo_root: Path | None = None,
@@ -2485,8 +2504,13 @@ def validate_traceability_matrix(
                 f"Allowed: {', '.join(CANONICAL_TRACEABILITY_STATUSES)}."
             )
         status_counts[status] += 1
-        category = str(item.get("category", "general")).strip().lower()
+        category = _extract_optional_str_field(item, "category", rid, default="general").lower()
         is_sensitive = category in SENSITIVE_REQUIREMENT_CATEGORIES
+
+        # Always validate companion field types when present so non-strings fail closed (exit 2).
+        vpath = _extract_optional_str_field(item, "verified_discovery_path", rid)
+        auth = _extract_optional_str_field(item, "authorization", rid)
+        sup = _extract_optional_str_field(item, "superseded_by", rid)
 
         if status == "Unresolved":
             blocking_defects.append(
@@ -2501,7 +2525,6 @@ def validate_traceability_matrix(
                 }
             )
         elif status == "Relocated with verified discovery path":
-            vpath = str(item.get("verified_discovery_path", "")).strip()
             if not vpath:
                 blocking_defects.append(
                     {
@@ -2556,7 +2579,6 @@ def validate_traceability_matrix(
                         }
                     )
         elif status == "Intentionally retired with authorization":
-            auth = str(item.get("authorization", "")).strip()
             if not auth:
                 blocking_defects.append(
                     {
@@ -2568,7 +2590,6 @@ def validate_traceability_matrix(
                     }
                 )
         elif status == "Explicitly superseded":
-            sup = str(item.get("superseded_by", "")).strip()
             if not sup:
                 blocking_defects.append(
                     {
