@@ -232,6 +232,22 @@ examples remain available on request.
 [Read the skill](skills/technical-instructor/SKILL.md) and its
 [documentation and diagram guidance](skills/technical-instructor/references/documentation-and-diagrams.md).
 
+## Skill Sync
+
+Compare a skill installation with a trusted release, preview file differences,
+and verify saved updates. Skill Sync is a guided procedure that uses the
+host's existing skill manager. It does not run in the background.
+
+```sh
+npx skills add zevarix/skills --skill skill-sync --agent codex --copy
+```
+
+Try asking, “Use Skill Sync to compare my installed skills with the latest
+approved release. Show differences without making changes.”
+
+[Read the skill](skills/skill-sync/SKILL.md) or follow the
+[standalone ChatGPT update guide](docs/chatgpt-skill-sync.md).
+
 ## Install the collection
 
 Install all skills into a project with:
