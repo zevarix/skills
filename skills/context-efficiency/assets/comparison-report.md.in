@@ -1,0 +1,72 @@
+# {{Project or Skill}} · Context Efficiency Comparison ({{Comparison Date}})
+
+## Summary
+
+**{{Approved / Needs Revision / Blocked}}** — {{One-sentence summary of measured instruction-token change, displacement checks, and behavioral verification outcome.}}
+
+> [!NOTE]
+> Measured figures cover **static repository governance and skill instruction tokens only** (`{{Tokenizer}}` / `{{Encoding}}`). They do not measure or predict model reasoning tokens, tool outputs, prompt-cache hit rates, subscription quotas, or provider billing.
+
+## Measurement Provenance
+
+| Field | Baseline | Candidate |
+| --- | --- | --- |
+| Label | `{{Baseline Label}}` | `{{Candidate Label}}` |
+| Source / Git Revision | `{{Baseline Revision or Worktree}}` | `{{Candidate Revision or Worktree}}` |
+| Content SHA-256 | `{{Baseline Content Hash}}` | `{{Candidate Content Hash}}` |
+| Tokenizer / Encoding | `{{Tokenizer}} ({{Encoding}})` | `{{Tokenizer}} ({{Encoding}})` |
+| Measurement Scope | `{{Manifest / Directory / Skill / File}}` | `{{Manifest / Directory / Skill / File}}` |
+| Line-Ending Policy | `raw_utf8_preserved` | `raw_utf8_preserved` |
+
+## Per-Metric Summary
+
+| Metric | Baseline | Candidate | Delta | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Root instruction tokens | {{0}} | {{0}} | {{0}} | {{N/A}} |
+| Auto-loaded tokens | {{0}} | {{0}} | {{0}} | {{N/A}} |
+| Mandatory startup tokens | {{0}} | {{0}} | {{0}} | {{N/A}} |
+| Routine scenario average | {{0.0}} | {{0.0}} | {{0.0}} | {{N/A}} |
+| Specialist scenario average | {{0.0}} | {{0.0}} | {{0.0}} | {{N/A}} |
+| Weighted average (70% routine / 30% specialist) | {{0.0}} | {{0.0}} | {{0.0}} | {{N/A}} |
+| Unweighted scenario mean | {{0.0}} | {{0.0}} | {{0.0}} | {{N/A}} |
+| Scenario median | {{0.0}} | {{0.0}} | {{0.0}} | {{N/A}} |
+| Worst-case scenario | {{0}} | {{0}} | {{0}} | {{N/A}} |
+| Unique applicable corpus | {{0}} | {{0}} | {{0}} | {{N/A}} |
+| Skill discovery tokens | {{0}} | {{0}} | {{0}} | {{N/A}} |
+| Max reference traversal depth | {{0}} | {{0}} | {{0}} | {{N/A}} |
+
+## Context Displacement & Regression Diagnostics
+
+- **Context displacement detected:** `{{No / Yes — explain}}`
+- **Smaller root with higher total task context:** `{{No / Yes — list scenarios}}`
+- **Larger root legitimately reducing total task context:** `{{No / Yes — explain}}`
+- **Regressed scenarios:** `{{0 / list scenario IDs}}`
+
+## Per-Scenario Comparison
+
+| ID | Category | Scenario | Baseline (tok) | Candidate (tok) | Delta | Reads (total/explicit) | Regression? |
+| --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
+| {{EX-01}} | {{routine}} | {{Simple documentation typo fix}} | {{0}} | {{0}} | {{0 (N/A)}} | {{1/0 -> 1/0}} | {{no}} |
+
+## Illustrative Static Instruction-Token Projections
+
+> Illustrative projection computed solely by multiplying measured per-task static instruction-token delta by fresh-task count. Excludes model reasoning, tool output, prompt caching, and billing telemetry.
+
+| Weighting Model | Saved / Task | 10 Fresh Tasks | 100 Fresh Tasks | 500 Fresh Tasks | 1,000 Fresh Tasks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Weighted (70% routine / 30% specialist) | {{0.0}} | {{0}} | {{0}} | {{0}} | {{0}} |
+| Unweighted equal-scenario mean | {{0.0}} | {{0}} | {{0}} | {{0}} | {{0}} |
+
+## Behavioral Preservation & Traceability
+
+- **Verification protocol:** `{{Fresh-context multi-agent / Single-agent fallback (note limitations)}}`
+- **Blocking defects:** `{{0 / list blocking defects}}`
+- **Unresolved requirements:** `{{0 / list IDs}}`
+
+| Requirement ID | Category | Status | Evidence / Verified Discovery Path |
+| --- | --- | --- | --- |
+| {{REQ-01}} | {{safety}} | {{Preserved / Consolidated / Relocated with verified discovery path / Explicitly superseded / Intentionally retired with authorization / Unresolved}} | {{File path, section, or authorization reference}} |
+
+## Residual Risks & Next Decision
+
+- {{Record any residual assumptions, observed-vs-modeled gaps, multi-agent compatibility caveats, or required human approval gates.}}

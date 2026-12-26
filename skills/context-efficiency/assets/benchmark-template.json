@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "project_name": "example-app",
+  "description": "Frozen benchmark manifest template for measuring static repository instruction context before and after optimization.",
+  "root_instruction_file": "AGENTS.md",
+  "mandatory_startup": {
+    "auto_loaded": [
+      "AGENTS.md"
+    ],
+    "explicit_reads": [
+      "docs/architecture-overview.md"
+    ],
+    "notes": "Instruction files loaded automatically or required before starting any task."
+  },
+  "conditional_orientations": {
+    "backend_changes": {
+      "trigger": "Any modification under services/ or db/",
+      "auto_loaded": [
+        "services/AGENTS.md"
+      ],
+      "explicit_reads": [
+        "docs/backend-standards.md"
+      ]
+    }
+  },
+  "skills_discovered": [
+    "skills/example-skill/SKILL.md"
+  ],
+  "scenarios": [
+    {
+      "id": "EX-01",
+      "category": "routine",
+      "title": "Simple documentation typo fix",
+      "required_docs": {
+        "auto_loaded": [],
+        "explicit_reads": []
+      },
+      "skills_activated": [],
+      "notes": "Routine baseline task that should remain close to mandatory startup context."
+    },
+    {
+      "id": "EX-02",
+      "category": "routine",
+      "title": "Routine source code change",
+      "required_docs": {
+        "auto_loaded": [
+          "services/AGENTS.md"
+        ],
+        "explicit_reads": [
+          "docs/backend-standards.md"
+        ]
+      },
+      "skills_activated": [],
+      "notes": "Typical scoped implementation task triggering directory-level instructions."
+    },
+    {
+      "id": "EX-03",
+      "category": "specialist",
+      "title": "Security-sensitive authentication change",
+      "required_docs": {
+        "auto_loaded": [
+          "services/AGENTS.md"
+        ],
+        "explicit_reads": [
+          "docs/backend-standards.md",
+          "docs/security-boundaries.md"
+        ]
+      },
+      "skills_activated": [
+        "skills/example-skill/SKILL.md"
+      ],
+      "observed_trace": {
+        "available": false,
+        "notes": "Optional observed runtime trace metadata, kept strictly separate from modeled static instruction tokens."
+      }
+    },
+    {
+      "id": "EX-04",
+      "category": "specialist",
+      "title": "Production deployment requiring explicit approval",
+      "required_docs": {
+        "auto_loaded": [],
+        "explicit_reads": [
+          "docs/deployment-runbook.md",
+          "docs/security-boundaries.md"
+        ]
+      },
+      "skills_activated": [],
+      "notes": "High-impact operational task verifying that approval gates remain discoverable."
+    }
+  ]
+}
