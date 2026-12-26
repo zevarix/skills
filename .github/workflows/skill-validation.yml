@@ -75,6 +75,12 @@ jobs:
         run: |
           uv run --no-project --python 3.12 --with markdown-it-py==4.3.0 --with playwright==1.66.0 python -m playwright install --with-deps chromium
           uv run --no-project --python 3.12 --with markdown-it-py==4.3.0 --with playwright==1.66.0 --with pillow==13.0.0 python -m unittest discover -s tests -p 'test_acceptance_report.py' -v
+      - name: Regression-test context efficiency
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          uv run --no-project --python 3.12 --with tiktoken==0.14.0 python -m unittest discover -s tests -p 'test_context_efficiency.py' -v
       - name: Install and verify Codex discovery
         shell: bash
         env:

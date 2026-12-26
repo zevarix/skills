@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skill Sync"
+  short_description: "Compare installed skills and verify updates"
+  default_prompt: "Use $skill-sync to preview differences between my installed skills and their trusted sources without making changes."

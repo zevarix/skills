@@ -9,11 +9,11 @@ Installable workflows for coding agents.
 
 ## Product development workflows
 
-Use Intake to establish the objective, App Design to explore and verify UI proposals, Next to carry work forward, Focus for a bounded problem, Acceptance Testing to verify the actual product, and Reflection to learn from the outcome. Engineering Discipline guides implementation and process throughout. Use Session Continuity when work must resume in another session. Each skill is independently installable and grants no project authority.
+Start with Intake to define the goal. Use App Design for UI proposals, Next to move implementation forward, Acceptance Testing to verify the product, and Reflection to carry lessons into the next cycle. Choose the steps that fit your task. Each skill installs independently and grants no project authority.
 
-![Zevarix Skills workflow map: a typical development flow with optional Focus support, independent specialist skills, and Engineering Discipline and Session Continuity across every phase.](docs/workflow.svg)
+![Zevarix Skills workflow map showing the five-stage development cycle, two optional work modes, five specialists, and three skills that support the whole cycle.](docs/workflow.svg)
 
-Combine workflows as needed; they are complementary, not mandatory gates. Dashed connectors indicate optional Focus support and feedback into Intake. Engineering Discipline and Session Continuity apply across the work.
+Dashed lines show optional support. Use Focus for one bounded problem or Instant Workflow for small, verifiable steps with ChatGPT Instant or other constrained sessions. Bring in specialists as needed. Engineering Discipline guides decisions, Session Continuity helps you resume work, and Context Efficiency reduces unnecessary reading.
 
 ## Engineering Discipline
 
@@ -59,6 +59,16 @@ npx skills add zevarix/skills --skill next-workflow --agent codex --copy
 Tell your agent, “Use Next Workflow for this project.” Agree on a task and what a good result looks like. For example, ask it to fix an export bug, then say `next` when you want it to resume. The agent checks the current state, works on the fix, runs the relevant checks, and reports the outcome or the decision it needs from you.
 
 [Read the Next Workflow skill](skills/next-workflow/SKILL.md).
+
+## Instant Workflow
+
+Break complex work into bounded, verifiable turns when execution capabilities are limited. Track progress, park and resume named workstreams, and prepare useful work during connector cooldowns. Use interactive Next controls where supported, with a plain-text fallback.
+
+```sh
+npx skills add zevarix/skills --skill instant-workflow --agent codex --copy
+```
+
+Try asking, “Make a plan and break it into steps you can accomplish in Instant.” [Read the skill](skills/instant-workflow/SKILL.md).
 
 ## Intake Workflow
 
@@ -123,6 +133,38 @@ npx skills add zevarix/skills --skill performance-optimization --agent codex --c
 ```
 
 Try asking, “Use Performance and Optimization to investigate why this operation slows down as the workload grows.” [Read the skill](skills/performance-optimization/SKILL.md).
+
+## Context Efficiency
+
+Measure, audit, benchmark, compare, and safely optimize agent instruction
+context (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Copilot and Cursor rules, and
+`SKILL.md` collections) so agents load only the guidance needed for the task at
+hand. The workflow optimizes **task-specific governance context** rather than
+shrinking root files in isolation, catching context displacement when rules move
+from a root file into another mandatory startup document.
+
+Run read-only audits and repeatable `tiktoken` (`o200k_base`) revision
+comparisons by default, refactor with progressive disclosure only when
+authorized, and verify behavioral preservation with a requirement traceability
+matrix and fresh-context checks. Static instruction token counts measure
+governance text only; they do not prove billing, subscription usage, reasoning
+tokens, tool outputs, or prompt-cache telemetry.
+
+```sh
+npx skills add zevarix/skills --skill context-efficiency --agent codex --copy
+```
+
+Try asking, “Use Context Efficiency to run a read-only audit of this
+repository's agent instructions,” or “Compare our `AGENTS.md` context budget
+between `main` and this branch and check for context displacement.”
+
+[Read the skill](skills/context-efficiency/SKILL.md), its
+[measurement methodology](skills/context-efficiency/references/measurement-methodology.md),
+[progressive disclosure](skills/context-efficiency/references/progressive-disclosure.md),
+[behavioral verification](skills/context-efficiency/references/behavioral-verification.md),
+and [agent compatibility](skills/context-efficiency/references/agent-compatibility.md)
+guides, or run the optional standalone
+[measurement CLI](skills/context-efficiency/scripts/context_efficiency.py).
 
 ## Formal Verification
 
@@ -190,6 +232,22 @@ examples remain available on request.
 [Read the skill](skills/technical-instructor/SKILL.md) and its
 [documentation and diagram guidance](skills/technical-instructor/references/documentation-and-diagrams.md).
 
+## Skill Sync
+
+Compare a skill installation with a trusted release, preview file differences,
+and verify saved updates. Skill Sync is a guided procedure that uses the
+host's existing skill manager. It does not run in the background.
+
+```sh
+npx skills add zevarix/skills --skill skill-sync --agent codex --copy
+```
+
+Try asking, “Use Skill Sync to compare my installed skills with the latest
+approved release. Show differences without making changes.”
+
+[Read the skill](skills/skill-sync/SKILL.md) or follow the
+[standalone ChatGPT update guide](docs/chatgpt-skill-sync.md).
+
 ## Install the collection
 
 Install all skills into a project with:
@@ -199,7 +257,6 @@ npx skills add zevarix/skills --skill '*' --agent codex --copy
 ```
 
 Browse the collection on [skills.sh](https://skills.sh/zevarix/skills). For ChatGPT surfaces that support standalone skills, download a skill directory with its supporting files and upload it through the Skills page.
-For existing installations, follow the [ChatGPT skill synchronization and verification guide](docs/chatgpt-skill-sync.md).
 
 ## CI checks
 

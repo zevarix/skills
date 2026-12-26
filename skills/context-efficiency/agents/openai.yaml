@@ -1,0 +1,4 @@
+interface:
+  display_name: "Context Efficiency"
+  short_description: "Audit and optimize agent instruction context safely"
+  default_prompt: "Use $context-efficiency to audit instruction token overhead, benchmark revisions, or optimize context loading while preserving required behavior."

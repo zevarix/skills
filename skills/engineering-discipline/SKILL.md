@@ -30,4 +30,12 @@ Apply the same judgment to engineering ceremony: use existing tools and task rec
 
 When a tradeoff matters, explain the current need, simpler alternative, and reason for the choice in the existing discussion or review. Routine choices need no new artifact.
 
+## Pull requests and independent review
+
+Independent review supplements—never replaces—correctness, testing, and self-review.
+
+- **Repository gates.** Honor established review requirements, CI checks, and merge protections; do not bypass mandatory gates or add unnecessary ones.
+- **Findings and freshness.** Evaluate review findings on their merits, fix valid issues, and explain dismissals when warranted. Re-verify or re-review before merging when substantive changes invalidate an earlier review.
+- **Honest status.** Record an unavailable review as unavailable rather than passed. This skill requires no specific review provider, and the absence of optional review does not block otherwise authorized work.
+
 See [decision examples](references/decision-examples.md) for a testing lab, Rust boundaries, dependencies, and process. Selected scope-inspection and reuse ideas are adapted from Ponytail; see [upstream attribution](references/upstream-notice.md).
