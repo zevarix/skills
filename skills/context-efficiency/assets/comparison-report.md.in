@@ -5,7 +5,7 @@
 **{{Approved / Needs Revision / Blocked}}** — {{One-sentence summary of measured instruction-token change, displacement checks, and behavioral verification outcome.}}
 
 > [!NOTE]
-> Measured figures cover **static repository governance and skill instruction tokens only** (`{{Tokenizer}}` / `{{Encoding}}`). They do not measure or predict model reasoning tokens, tool outputs, prompt-cache hit rates, subscription quotas, or provider billing.
+> Measured figures cover **static repository governance and skill instruction text only** (`{{Exact tokens (tiktoken 0.14.0, o200k_base) / Measured whitespace units (approximate; not exact tokens) / Measured UTF-8 bytes (approximate; not exact tokens)}}`). They do not measure or predict model reasoning tokens, tool outputs, prompt-cache hit rates, subscription quotas, or provider billing.
 
 ## Measurement Provenance
 
@@ -14,7 +14,7 @@
 | Label | `{{Baseline Label}}` | `{{Candidate Label}}` |
 | Source / Git Revision | `{{Baseline Revision or Worktree}}` | `{{Candidate Revision or Worktree}}` |
 | Content SHA-256 | `{{Baseline Content Hash}}` | `{{Candidate Content Hash}}` |
-| Tokenizer / Encoding | `{{Tokenizer}} ({{Encoding}})` | `{{Tokenizer}} ({{Encoding}})` |
+| Measurement Mode / Unit | `{{Exact tokens (tiktoken, o200k_base) / whitespace_units / bytes}}` | `{{Exact tokens (tiktoken, o200k_base) / whitespace_units / bytes}}` |
 | Measurement Scope | `{{Manifest / Directory / Skill / File}}` | `{{Manifest / Directory / Skill / File}}` |
 | Line-Ending Policy | `raw_utf8_preserved` | `raw_utf8_preserved` |
 

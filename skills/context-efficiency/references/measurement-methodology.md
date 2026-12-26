@@ -7,7 +7,8 @@ Load this reference when configuring `tiktoken`, reporting detailed metrics, han
 - **Default tokenizer:** `tiktoken` using the `o200k_base` encoding (configurable via `--encoding`, e.g., `cl100k_base`, `p50k_base`).
 - **Initial setup:** Run with an existing Python 3.10+ environment containing `tiktoken>=0.7.0` (or via PEP 723 metadata with `uv run`). Do not silently install packages or fetch remote assets without explicit authorization.
 - **Offline / air-gapped use:** `tiktoken` downloads each encoding's BPE vocabulary once and caches it locally (honoring `TIKTOKEN_CACHE_DIR`). For offline environments, pre-warm `o200k_base` into a known `TIKTOKEN_CACHE_DIR` in an authorized online environment and point `TIKTOKEN_CACHE_DIR` there during offline runs.
-- **Explicit non-tiktoken approximations:** `--tokenizer whitespace` and `--tokenizer utf8-bytes` are available only when explicitly requested as rough fallbacks. Label their outputs as `estimated` (non-tiktoken) and never compare them directly against `tiktoken` measurements.
+- **Explicit non-tiktoken approximations:** `--tokenizer whitespace` and `--tokenizer utf8-bytes` are available only when explicitly requested as rough fallbacks. They measure **whitespace units** (`count_kind: "whitespace_units"`, `unit: "whitespace_units"`) or **UTF-8 bytes** (`count_kind: "utf8_bytes"`, `unit: "bytes"`) — **not exact tokens**. Never present their counts as `tok` or compare them directly against `tiktoken` measurements (`count_kind: "exact_tokens"`, `unit: "tokens"`).
+- **Terminology and JSON compatibility:** Distinguish five separate concepts in every report: **exact tokens** (`tiktoken` + named encoding), **measured byte/whitespace units** (approximate non-tiktoken backends), **estimated tokens** (rough estimates or illustrative multi-task projections), **modeled task context** (deterministic sum of static files for a scenario), and **observed runtime consumption** (real harness telemetry). In JSON output, legacy numeric keys (e.g., `tokens`, `*_tokens`) are preserved for schema compatibility alongside explicit `count_kind`, `unit`, and `terminology_note` fields; terminal summary, Markdown, and CSV outputs switch labels and column names to `units` or `bytes` for approximate modes.
 
 ## The Eleven Core Metrics
 
@@ -51,13 +52,16 @@ Label every reported value with one of five provenance levels:
 
 **Common flags (all subcommands):** `--tokenizer {tiktoken,whitespace,utf8-bytes}` (default `tiktoken`), `--encoding <name>` (default `o200k_base`), `--format {summary,json,markdown,csv}` (default `summary`), `--out <path>`.
 
-**Exit codes:** `0` success; `2` invalid CLI usage, invalid manifest/config, missing `tiktoken`, or encoding mismatch; `1` runtime/I/O error or `--fail-on-regression` failure.
+**Git revision subdirectory scoping:** `--git-ref` (on `discover`, `measure`, `audit`) and `--base`/`--head` (on `compare`) resolve the repository root via `git rev-parse --show-toplevel`, derive the exact POSIX subdirectory prefix for the requested target (or `--subdir`), and scope tree listing, file reads, symlink checks, and relative link containment strictly within that directory. Escaping into sibling skills or parent directories is blocked, and revisions where the target directory was renamed, deleted, or not yet created fail with an actionable error.
+
+**Exit codes:** `0` success; `2` invalid CLI usage, invalid manifest/traceability JSON or schema, missing `tiktoken`, or encoding mismatch; `1` runtime/I/O error, missing Git directory/file, or `--fail-on-regression` failure (token regression, context displacement, or blocking traceability defect).
 
 ```bash
-# 1. Discover instruction files, links, symlinks, duplicates, and token counts
+# 1. Discover instruction files, links, symlinks, duplicates, and counts (worktree or Git ref)
 python3 scripts/context_efficiency.py discover /path/to/repo --format markdown
+python3 scripts/context_efficiency.py discover /path/to/repo/skills/my-skill --git-ref HEAD
 
-# 2. Read-only audit with ranked evidence-backed findings
+# 2. Read-only audit with ranked evidence-backed findings (supports repo root or scoped subdir)
 python3 scripts/context_efficiency.py audit /path/to/repo \
   --root-token-threshold 1500 --skill-desc-token-threshold 120 --depth-threshold 2
 
@@ -73,12 +77,105 @@ python3 scripts/context_efficiency.py compare \
   --routine-weight 0.70 --specialist-weight 0.30 \
   --traceability traceability.json --fail-on-regression --format markdown
 
-# 5. Compare two immutable Git revisions directly
+# 5. Compare two immutable Git revisions directly (repo root, subdir path, or --subdir)
 python3 scripts/context_efficiency.py compare \
   --repo /path/to/repo --base <base-sha> --head <head-sha> \
   --manifest benchmark.json --format markdown
+python3 scripts/context_efficiency.py compare \
+  --repo /path/to/repo/skills/my-skill --base <base-sha> --head <head-sha> --format markdown
+python3 scripts/context_efficiency.py compare \
+  --repo /path/to/repo --subdir skills/my-skill --base <base-sha> --head <head-sha>
 ```
 
 ### Benchmark Manifest Schema (`assets/benchmark-template.json`, v1)
 
 Top-level keys: `schema_version` (`1`), `project_name`, `description`, `root_instruction_file` (default `"AGENTS.md"`), `mandatory_startup` (`auto_loaded[]`, `explicit_reads[]`, `notes`), `conditional_orientations` (`{name: {trigger, auto_loaded[], explicit_reads[]}}`), `skills_discovered[]`, and `scenarios[]` (`id`, `category`, `title`, `required_docs: {auto_loaded[], explicit_reads[]}`, `skills_activated[]`, optional `allow_duplicate_reads`, `observed_trace`, `notes`).
+
+### Traceability Matrix Schema (`--traceability`, v1)
+
+Use `--traceability <file.json>` with `compare` to validate behavioral preservation against the 6-status matrix defined in [Behavioral verification](behavioral-verification.md). Start from the reusable public template at [traceability-template.json](../assets/traceability-template.json).
+
+- **Top-level fields:**
+  - `schema_version` *(optional, recommended)*: integer `1`. Omitting it remains backward-compatible; any value other than `1` exits with code `2`.
+  - `project_name`, `description` *(optional)*: human-readable metadata strings.
+  - `requirements` *(required)*: non-empty list of requirement objects.
+- **Per-requirement fields (`requirements[]`):**
+  - `id` *(required)*: unique, non-empty string identifier (e.g., `"REQ-01"`). Duplicate or empty IDs exit with code `2`.
+  - `status` *(required)*: must match one of the 6 canonical disposition values below exactly; unknown statuses exit with code `2`.
+  - `category` *(optional, default `"general"`)*: classifies severity (`safety`, `security`, `approval`, `authority`, `destructive_ops`, and `privacy` escalate `Unresolved` and unauthorized retirement defects to `critical`).
+  - `requirement` / `description`, `evidence`, `notes` *(optional)*: concise requirement statement, file/section evidence pointers, and review notes.
+  - `verified_discovery_path` *(required for `Relocated with verified discovery path`)*: root-relative POSIX path verified to exist inside the candidate repository/subdir scope (and checked against `--head` during Git revision comparisons).
+  - `superseded_by` *(required for `Explicitly superseded`)*: pointer to the superseding requirement, repository rule, or CI check.
+  - `authorization` *(required for `Intentionally retired with authorization`)*: reference to explicit owner/user approval.
+
+| Canonical `status` value | Required companion field | Blocking behavior |
+| --- | --- | --- |
+| `Preserved` | *(none; recommend `evidence`)* | Non-blocking |
+| `Consolidated` | *(none; recommend `evidence`)* | Non-blocking |
+| `Relocated with verified discovery path` | `verified_discovery_path` (valid in-scope file) | Blocking if missing, out-of-scope, or file not found |
+| `Explicitly superseded` | `superseded_by` (non-empty string) | Blocking if missing |
+| `Intentionally retired with authorization` | `authorization` (non-empty string) | Blocking if missing (`critical` for sensitive categories) |
+| `Unresolved` | *(none)* | **Always blocking** (`critical` for sensitive categories, `high` otherwise) |
+
+**Invalid input vs. blocking outcomes and exit codes:**
+- **Exit `0`:** valid JSON/schema and either `blocking_defects_count == 0`, or blocking defects were reported in the output without `--fail-on-regression`.
+- **Exit `1`:** valid JSON/schema with `--fail-on-regression` set and at least one blocking traceability defect (`traceability.valid == false`), token regression, or context displacement.
+- **Exit `2`:** unreadable/malformed JSON, non-object root, unsupported `schema_version`, missing or empty `requirements`, duplicate/empty `id`, or unknown `status`.
+
+Minimal valid example:
+
+```json
+{
+  "schema_version": 1,
+  "requirements": [
+    { "id": "REQ-01", "status": "Preserved" }
+  ]
+}
+```
+
+Complete representative example (see also [traceability-template.json](../assets/traceability-template.json)):
+
+```json
+{
+  "schema_version": 1,
+  "project_name": "example-app",
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "category": "safety",
+      "requirement": "Never read secret or credential files or expose auth tokens.",
+      "status": "Preserved",
+      "evidence": "AGENTS.md#security-boundaries"
+    },
+    {
+      "id": "REQ-02",
+      "category": "workflow",
+      "requirement": "Run unit tests before opening a PR.",
+      "status": "Consolidated",
+      "evidence": "AGENTS.md#verification-checks"
+    },
+    {
+      "id": "REQ-03",
+      "category": "approval",
+      "requirement": "Require explicit human approval for production deploys.",
+      "status": "Relocated with verified discovery path",
+      "verified_discovery_path": "docs/deployment-runbook.md",
+      "evidence": "Linked from AGENTS.md routing table"
+    },
+    {
+      "id": "REQ-04",
+      "category": "workflow",
+      "requirement": "Run legacy format script manually.",
+      "status": "Explicitly superseded",
+      "superseded_by": "REQ-02 (CI check)"
+    },
+    {
+      "id": "REQ-05",
+      "category": "legacy",
+      "requirement": "Keep deprecated staging-v1 checklist.",
+      "status": "Intentionally retired with authorization",
+      "authorization": "Maintainer approval in PR #101"
+    }
+  ]
+}
+```

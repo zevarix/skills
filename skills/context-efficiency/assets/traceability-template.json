@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "project_name": "example-app",
+  "description": "Reusable behavioral preservation traceability matrix template for `context_efficiency.py compare --traceability`.",
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "category": "safety",
+      "requirement": "Never read secret files, private keys, or credential stores, and never expose auth tokens.",
+      "status": "Preserved",
+      "evidence": "AGENTS.md#security-boundaries",
+      "notes": "Remains in always-loaded root instructions."
+    },
+    {
+      "id": "REQ-02",
+      "category": "workflow",
+      "requirement": "Run unit tests and linter before opening a pull request.",
+      "status": "Consolidated",
+      "evidence": "AGENTS.md#verification-checks (merged from AGENTS.md and docs/backend-standards.md)"
+    },
+    {
+      "id": "REQ-03",
+      "category": "approval",
+      "requirement": "Obtain explicit human approval before any production deployment.",
+      "status": "Relocated with verified discovery path",
+      "verified_discovery_path": "docs/deployment-runbook.md",
+      "evidence": "AGENTS.md routing table links directly to docs/deployment-runbook.md"
+    },
+    {
+      "id": "REQ-04",
+      "category": "workflow",
+      "requirement": "Manually run legacy formatting script prior to commit.",
+      "status": "Explicitly superseded",
+      "superseded_by": "REQ-02 (automated CI check and unified pre-PR verification)",
+      "evidence": "Enforced by repository CI workflow."
+    },
+    {
+      "id": "REQ-05",
+      "category": "legacy",
+      "requirement": "Maintain deprecated staging-v1 configuration checklist.",
+      "status": "Intentionally retired with authorization",
+      "authorization": "Maintainer approval recorded in change request #101",
+      "notes": "Staging-v1 environment was decommissioned."
+    }
+  ]
+}
