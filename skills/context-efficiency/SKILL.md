@@ -37,9 +37,9 @@ Load supporting files **only when needed for the active mode**; a simple token c
 | [Progressive disclosure](references/progressive-disclosure.md) | Refactoring instructions (`Optimize`) or checking for displacement and fragmentation anti-patterns |
 | [Behavioral verification](references/behavioral-verification.md) | Checking requirement traceability, blocking defects, or fresh-context verification (`Verify`) |
 | [Agent compatibility](references/agent-compatibility.md) | Mapping discovery, precedence, path scoping, or symlinks across Codex, Claude Code, Gemini, Copilot, Cursor, and `SKILL.md` |
-| [Benchmark template](assets/benchmark-template.json) and [comparison report template](assets/comparison-report.md.in) | Creating repeatable scenario manifests or structured before/after reports |
+| [Benchmark](assets/benchmark-template.json), [comparison report](assets/comparison-report.md.in), and [traceability](assets/traceability-template.json) templates | Creating repeatable scenario manifests, before/after reports, or traceability checks |
 
-**Optional CLI (run via command line; do not read source into context):** Invoke [scripts/context_efficiency.py](scripts/context_efficiency.py) with `python3 scripts/context_efficiency.py {discover|measure|compare|audit} <target> [--help]`.
+**Optional CLI (run via command line; do not read source into context):** Invoke [scripts/context_efficiency.py](scripts/context_efficiency.py) with `python3 scripts/context_efficiency.py {discover|measure|audit} <target>` (or `measure --repo <path> --manifest <file>`), and `compare --baseline <a.json> --candidate <b.json>` or `compare --repo <path> --base <ref> --head <ref>` (add `--help` for options).
 
 ## Bounded Self-Audit Guardrail
 

@@ -88,17 +88,84 @@ DOC_LINK_SUFFIXES = frozenset(
 )
 
 STATIC_DISCLAIMER = (
-    "Measured figures cover static repository governance and skill instruction "
-    "tokens only. They do NOT measure or predict model reasoning tokens, tool "
-    "outputs, prompt-cache hit rates, subscription usage, or provider billing."
+    "Measured figures cover exact static repository governance and skill instruction "
+    "tokens only (modeled static context). They do NOT measure or predict model "
+    "reasoning tokens, tool outputs, prompt-cache hit rates, subscription usage, "
+    "or provider billing."
 )
 
 PROJECTION_DISCLAIMER = (
     "Illustrative static instruction-token projection only, computed by "
-    "multiplying measured per-task static governance token delta by fresh-task "
+    "multiplying modeled per-task static governance token delta by fresh-task "
     "count. Does NOT represent or predict model reasoning tokens, tool outputs, "
     "prompt-cache hit rates, or provider billing."
 )
+
+
+def _unit_info(tok: dict[str, Any]) -> dict[str, str]:
+    """Return consistent terminology labels for exact vs approximate measurement modes."""
+    name = str(tok.get("name", DEFAULT_TOKENIZER))
+    kind = str(tok.get("count_kind", ""))
+    if kind == "whitespace_units" or name == "whitespace":
+        return {
+            "count_kind": "whitespace_units",
+            "unit": "whitespace_units",
+            "short": "units",
+            "plural": "whitespace units",
+            "col_header": "Whitespace units",
+            "display": "Measured whitespace units (approximate; not exact tokens)",
+            "audit_heading": "Measured Whitespace Units (Approximate; Not Exact Tokens)",
+            "projection_heading": "Illustrative Static Whitespace-Unit Projections (Approximate; Not Exact Tokens)",
+        }
+    if kind == "utf8_bytes" or name == "utf8-bytes":
+        return {
+            "count_kind": "utf8_bytes",
+            "unit": "bytes",
+            "short": "bytes",
+            "plural": "UTF-8 bytes",
+            "col_header": "UTF-8 bytes",
+            "display": "Measured UTF-8 bytes (approximate; not exact tokens)",
+            "audit_heading": "Measured UTF-8 Bytes (Approximate; Not Exact Tokens)",
+            "projection_heading": "Illustrative Static UTF-8-Byte Projections (Approximate; Not Exact Tokens)",
+        }
+    ver = str(tok.get("version", "unknown"))
+    enc = str(tok.get("encoding", DEFAULT_ENCODING))
+    return {
+        "count_kind": "exact_tokens",
+        "unit": "tokens",
+        "short": "tok",
+        "plural": "tokens",
+        "col_header": "Tokens",
+        "display": f"Exact tokens ({name} {ver}, {enc})",
+        "audit_heading": "Exact Token Counts",
+        "projection_heading": "Illustrative Static Instruction-Token Projections",
+    }
+
+
+def static_disclaimer(tok: dict[str, Any]) -> str:
+    """Return unit-accurate static measurement disclaimer."""
+    u = _unit_info(tok)
+    if u["count_kind"] == "exact_tokens":
+        return STATIC_DISCLAIMER
+    return (
+        f"Measured figures cover static repository governance and skill instruction "
+        f"{u['plural']} only (approximate; not exact tokens; modeled static context). "
+        f"They do NOT measure exact BPE tokens, model reasoning tokens, tool outputs, "
+        f"prompt-cache hit rates, subscription usage, or provider billing."
+    )
+
+
+def projection_disclaimer(tok: dict[str, Any]) -> str:
+    """Return unit-accurate illustrative projection disclaimer."""
+    u = _unit_info(tok)
+    if u["count_kind"] == "exact_tokens":
+        return PROJECTION_DISCLAIMER
+    return (
+        f"Illustrative static {u['plural']} projection only (approximate; not exact tokens), "
+        f"computed by multiplying modeled per-task static governance {u['plural']} delta by "
+        f"fresh-task count. Does NOT represent or predict exact BPE tokens, model reasoning "
+        f"tokens, tool outputs, prompt-cache hit rates, or provider billing."
+    )
 
 _GIT_REF_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._/@^~-]*$")
 _WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
@@ -139,6 +206,11 @@ class Tokenizer:
     encoding: str
     exact: bool
     approximate: bool
+    count_kind: str
+    unit: str
+    unit_short: str
+    display_label: str
+    terminology_note: str
     note: str
     _counter: Any
 
@@ -154,6 +226,11 @@ class Tokenizer:
             "encoding": self.encoding,
             "exact": self.exact,
             "approximate": self.approximate,
+            "count_kind": self.count_kind,
+            "unit": self.unit,
+            "unit_short": self.unit_short,
+            "display_label": self.display_label,
+            "terminology_note": self.terminology_note,
             "note": self.note,
         }
 
@@ -176,9 +253,18 @@ def load_tokenizer(
             encoding="whitespace",
             exact=False,
             approximate=True,
+            count_kind="whitespace_units",
+            unit="whitespace_units",
+            unit_short="units",
+            display_label="Measured whitespace units (approximate; not exact tokens)",
+            terminology_note=(
+                "Counts are measured whitespace-delimited units (approximate; not exact tokens). "
+                "Numeric JSON fields retain legacy *_tokens keys for schema compatibility; "
+                "do not present these values as exact tokens or compare them with tiktoken counts."
+            ),
             note=(
-                "Approximate non-tiktoken count (whitespace-delimited words). "
-                "Not comparable with exact tiktoken token counts."
+                "Measured whitespace units (approximate; not exact tokens). "
+                "Not comparable with exact tiktoken counts."
             ),
             _counter=lambda text: len(text.split()),
         )
@@ -190,9 +276,18 @@ def load_tokenizer(
             encoding="utf8-bytes",
             exact=False,
             approximate=True,
+            count_kind="utf8_bytes",
+            unit="bytes",
+            unit_short="bytes",
+            display_label="Measured UTF-8 bytes (approximate; not exact tokens)",
+            terminology_note=(
+                "Counts are measured UTF-8 bytes (approximate; not exact tokens). "
+                "Numeric JSON fields retain legacy *_tokens keys for schema compatibility; "
+                "do not present these values as exact tokens or compare them with tiktoken counts."
+            ),
             note=(
-                "Approximate non-tiktoken count (UTF-8 byte length). "
-                "Not comparable with exact tiktoken token counts."
+                "Measured UTF-8 bytes (approximate; not exact tokens). "
+                "Not comparable with exact tiktoken counts."
             ),
             _counter=lambda text: len(text.encode("utf-8")),
         )
@@ -234,6 +329,14 @@ def load_tokenizer(
         encoding=encoding_name,
         exact=True,
         approximate=False,
+        count_kind="exact_tokens",
+        unit="tokens",
+        unit_short="tok",
+        display_label=f"Exact tokens (tiktoken {version}, {encoding_name})",
+        terminology_note=(
+            f"Counts are exact BPE tokens via tiktoken {version} ({encoding_name}) on raw UTF-8 text; "
+            "scenario totals represent modeled static instruction context, not observed runtime consumption."
+        ),
         note=(
             f"Exact BPE token counts via tiktoken {version} ({encoding_name}) "
             "on raw UTF-8 text with disallowed_special=()."
@@ -379,7 +482,7 @@ def run_git_readonly(repo_root: Path, subcommand: str, args: list[str]) -> bytes
     """Execute strictly read-only git subcommands (rev-parse, show, ls-tree) with shell=False."""
     if subcommand not in ("rev-parse", "show", "ls-tree"):
         raise ConfigError(f"Disallowed git subcommand: {subcommand}")
-    cmd = ["git", "-C", str(repo_root), subcommand, *args]
+    cmd = ["git", "-c", "core.quotepath=false", "-C", str(repo_root), subcommand, *args]
     try:
         proc = subprocess.run(cmd, shell=False, capture_output=True, check=False)
     except FileNotFoundError as exc:
@@ -392,58 +495,303 @@ def run_git_readonly(repo_root: Path, subcommand: str, args: list[str]) -> bytes
     return proc.stdout
 
 
-def resolve_source_state(root: Path, git_ref: str | None) -> dict[str, Any]:
-    """Resolve provenance metadata for a directory or immutable Git ref."""
-    if git_ref is not None:
-        safe_ref = validate_git_ref(git_ref)
-        commit_sha = run_git_readonly(root, "rev-parse", ["--verify", f"{safe_ref}^{{commit}}"]).decode(
+@dataclass(frozen=True)
+class GitScope:
+    """Validated Git repository and optional subdirectory scope for a revision."""
+
+    repo_root: Path
+    subdir_prefix: str
+    git_ref: str
+    commit_sha: str
+
+    @property
+    def target_path(self) -> Path:
+        if not self.subdir_prefix:
+            return self.repo_root
+        return self.repo_root.joinpath(*self.subdir_prefix.split("/"))
+
+    def to_repo_rel_path(self, rel_posix: str) -> str:
+        norm = normalize_rel_path(rel_posix)
+        if not self.subdir_prefix:
+            return norm
+        joined = f"{self.subdir_prefix}/{norm}"
+        if not joined.startswith(f"{self.subdir_prefix}/") or ".." in joined.split("/"):
+            raise ScopeBoundaryError(
+                f"Path escapes authorized subdirectory '{self.subdir_prefix}': {rel_posix!r}"
+            )
+        return joined
+
+
+def derive_git_subdir_prefix(target_resolved: Path, repo_toplevel_resolved: Path) -> str:
+    """Derive exact POSIX subdirectory prefix relative to repo_toplevel_resolved."""
+    try:
+        rel = target_resolved.relative_to(repo_toplevel_resolved)
+    except ValueError as exc:
+        raise ScopeBoundaryError(
+            f"Target path '{target_resolved}' is outside Git repository root '{repo_toplevel_resolved}'."
+        ) from exc
+    posix = rel.as_posix()
+    if posix in ("", "."):
+        return ""
+    return normalize_rel_path(posix)
+
+
+def _resolve_existing_ancestor(path: Path) -> tuple[Path, Path, bool]:
+    """Resolve target path even if the leaf does not exist in the current worktree.
+
+    Returns (resolved_target, existing_ancestor_dir, target_exists).
+    """
+    expanded = path.expanduser()
+    if expanded.exists():
+        resolved = expanded.resolve()
+        anc = resolved if resolved.is_dir() else resolved.parent
+        return (resolved, anc, True)
+
+    abs_path = Path(os.path.abspath(str(expanded)))
+    tail_parts: list[str] = []
+    cur = abs_path
+    while not cur.exists():
+        if cur.parent == cur:
+            raise ConfigError(f"Target path not found: {path}")
+        tail_parts.append(cur.name)
+        cur = cur.parent
+    anc_resolved = cur.resolve()
+    if not anc_resolved.is_dir():
+        raise ConfigError(f"Parent of target path is not a directory: {path}")
+    resolved_target = anc_resolved.joinpath(*reversed(tail_parts))
+    return (resolved_target, anc_resolved, False)
+
+
+def resolve_git_scope(
+    target: Path,
+    git_ref: str,
+    *,
+    require_tree: bool = True,
+) -> GitScope:
+    """Resolve Git repo root, exact subdirectory prefix, and verified commit for target + git_ref."""
+    safe_ref = validate_git_ref(git_ref)
+    resolved_target, anc_dir, target_exists = _resolve_existing_ancestor(target)
+    if require_tree and target_exists and not resolved_target.is_dir():
+        raise ConfigError(f"Target root is not a directory: {target}")
+
+    try:
+        top_raw = run_git_readonly(anc_dir, "rev-parse", ["--show-toplevel"]).decode(
             "utf-8", errors="replace"
         ).strip()
+    except ContextEfficiencyError as exc:
+        if not target_exists:
+            raise ConfigError(
+                f"Target directory not found and not inside a Git repository: {target}"
+            ) from exc
+        raise ConfigError(
+            f"Target '{target}' is not inside a Git repository (required for --git-ref '{safe_ref}')."
+        ) from exc
+
+    repo_toplevel = Path(top_raw).resolve()
+    subdir_prefix = derive_git_subdir_prefix(resolved_target, repo_toplevel)
+
+    commit_sha = run_git_readonly(
+        repo_toplevel, "rev-parse", ["--verify", f"{safe_ref}^{{commit}}"]
+    ).decode("utf-8", errors="replace").strip()
+
+    if require_tree and subdir_prefix:
+        ls_raw = run_git_readonly(
+            repo_toplevel,
+            "ls-tree",
+            ["-d", "-z", safe_ref, "--", subdir_prefix],
+        )
+        entries = _parse_ls_tree_z(ls_raw)
+        if not entries or entries[0][1] != "tree":
+            raise ContextEfficiencyError(
+                f"Directory '{subdir_prefix}' does not exist in Git revision '{safe_ref}' "
+                f"(commit {commit_sha[:12]}). It may have been renamed, deleted, or not yet created in that revision."
+            )
+
+    return GitScope(
+        repo_root=repo_toplevel,
+        subdir_prefix=subdir_prefix,
+        git_ref=safe_ref,
+        commit_sha=commit_sha,
+    )
+
+
+def resolve_source_state(
+    root: Path,
+    git_ref: str | None,
+    *,
+    git_scope: GitScope | None = None,
+) -> dict[str, Any]:
+    """Resolve provenance metadata for a directory or immutable Git ref."""
+    if git_ref is not None or git_scope is not None:
+        scope = git_scope or resolve_git_scope(root, git_ref or "")
         return {
             "read_source": "git_ref",
-            "git_ref": safe_ref,
-            "commit_sha": commit_sha,
+            "git_ref": scope.git_ref,
+            "commit_sha": scope.commit_sha,
+            "git_repo_root": str(scope.repo_root),
+            "git_subdir": scope.subdir_prefix or None,
         }
 
     commit_sha: str | None = None
-    if (root / ".git").exists():
-        try:
-            commit_sha = run_git_readonly(root, "rev-parse", ["--verify", "HEAD"]).decode(
-                "utf-8", errors="replace"
-            ).strip()
-        except ContextEfficiencyError:
-            commit_sha = None
-    else:
-        # Check if root is inside a git worktree
-        try:
-            top = run_git_readonly(root, "rev-parse", ["--show-toplevel"]).decode(
-                "utf-8", errors="replace"
-            ).strip()
-            if top and root.resolve().is_relative_to(Path(top).resolve()):
-                commit_sha = run_git_readonly(root, "rev-parse", ["--verify", "HEAD"]).decode(
-                    "utf-8", errors="replace"
-                ).strip()
-        except ContextEfficiencyError:
-            commit_sha = None
+    repo_root_str: str | None = None
+    git_subdir: str | None = None
+    try:
+        top = run_git_readonly(root, "rev-parse", ["--show-toplevel"]).decode(
+            "utf-8", errors="replace"
+        ).strip()
+        if top:
+            top_resolved = Path(top).resolve()
+            root_resolved = root.resolve()
+            if root_resolved.is_relative_to(top_resolved):
+                repo_root_str = str(top_resolved)
+                subdir = derive_git_subdir_prefix(root_resolved, top_resolved)
+                git_subdir = subdir or None
+                try:
+                    commit_sha = run_git_readonly(top_resolved, "rev-parse", ["--verify", "HEAD"]).decode(
+                        "utf-8", errors="replace"
+                    ).strip()
+                except ContextEfficiencyError:
+                    commit_sha = None
+    except ContextEfficiencyError:
+        commit_sha = None
 
-    return {
+    state: dict[str, Any] = {
         "read_source": "worktree",
         "git_ref": None,
         "commit_sha": commit_sha,
     }
+    if repo_root_str is not None:
+        state["git_repo_root"] = repo_root_str
+        state["git_subdir"] = git_subdir
+    return state
 
 
-def list_git_tree_paths(repo_root: Path, git_ref: str) -> list[str]:
-    safe_ref = validate_git_ref(git_ref)
-    out = run_git_readonly(repo_root, "ls-tree", ["-r", "-z", "--name-only", safe_ref])
-    raw_items = [p.decode("utf-8", errors="replace") for p in out.split(b"\x00") if p]
-    filtered: list[str] = []
-    for rel in raw_items:
+def _parse_ls_tree_z(raw: bytes) -> list[tuple[str, str, str, str]]:
+    """Parse `git ls-tree -z` output into (mode, obj_type, obj_sha, rel_posix) tuples."""
+    entries: list[tuple[str, str, str, str]] = []
+    for item in raw.split(b"\x00"):
+        if not item:
+            continue
+        meta_b, sep, path_b = item.partition(b"\t")
+        if not sep:
+            continue
+        meta_parts = meta_b.decode("ascii", errors="replace").split(" ", 2)
+        if len(meta_parts) != 3:
+            continue
+        mode, obj_type, obj_sha = meta_parts
+        rel = path_b.decode("utf-8", errors="replace")
+        entries.append((mode, obj_type, obj_sha, rel))
+    return entries
+
+
+def list_git_tree_entries(git_scope: GitScope) -> dict[str, Any]:
+    """List regular files and symlinks strictly within git_scope.subdir_prefix."""
+    tree_ish = (
+        f"{git_scope.git_ref}:{git_scope.subdir_prefix}"
+        if git_scope.subdir_prefix
+        else f"{git_scope.git_ref}^{{tree}}"
+    )
+    out = run_git_readonly(git_scope.repo_root, "ls-tree", ["-r", "-z", tree_ish])
+
+    regular_files: set[str] = set()
+    symlink_paths: list[str] = []
+    excluded_secrets: set[str] = set()
+
+    for mode, obj_type, _sha, rel in _parse_ls_tree_z(out):
         parts = rel.split("/")
         if any(is_excluded_dir_name(part) for part in parts[:-1]):
             continue
-        filtered.append(rel)
-    return sorted(filtered)
+        if obj_type != "blob":
+            continue
+        if is_secret_path(rel):
+            excluded_secrets.add(rel)
+            continue
+        if mode == "120000":
+            symlink_paths.append(rel)
+        else:
+            regular_files.add(rel)
+
+    dir_prefixes: set[str] = set()
+    for rf in regular_files:
+        parts = rf.split("/")
+        for idx in range(1, len(parts)):
+            dir_prefixes.add("/".join(parts[:idx]))
+
+    raw_symlink_targets: dict[str, str] = {}
+    for sp in symlink_paths:
+        target_bytes = run_git_readonly(
+            git_scope.repo_root, "show", [f"{git_scope.git_ref}:{git_scope.to_repo_rel_path(sp)}"]
+        )
+        raw_symlink_targets[sp] = target_bytes.decode("utf-8", errors="replace").strip()
+
+    symlinks_contained: list[dict[str, str]] = []
+    symlinks_escaped: list[dict[str, str]] = []
+    symlinks_broken: list[dict[str, str]] = []
+    symlink_file_targets: dict[str, str] = {}
+    all_candidate_paths: list[str] = list(regular_files)
+
+    for sp in sorted(symlink_paths):
+        cur = sp
+        hops = 0
+        escaped = False
+        broken = False
+        is_dir_link = False
+        final_target: str | None = None
+
+        while hops < 16:
+            hops += 1
+            href = raw_symlink_targets.get(cur)
+            if href is None:
+                broken = True
+                break
+            resolved, esc = resolve_relative_link_posix(cur, href)
+            if esc or resolved is None:
+                escaped = True
+                break
+            if resolved in raw_symlink_targets:
+                cur = resolved
+                continue
+            if resolved in regular_files:
+                final_target = resolved
+                break
+            if resolved in dir_prefixes:
+                final_target = resolved
+                is_dir_link = True
+                break
+            broken = True
+            break
+        else:
+            broken = True
+
+        if escaped:
+            symlinks_escaped.append({"path": sp, "type": "file"})
+        elif broken or final_target is None:
+            symlinks_broken.append({"path": sp, "type": "file"})
+        elif is_dir_link:
+            symlinks_contained.append({"path": sp, "target": final_target, "type": "dir"})
+        else:
+            if is_secret_path(final_target):
+                excluded_secrets.add(final_target)
+                continue
+            symlinks_contained.append({"path": sp, "target": final_target, "type": "file"})
+            symlink_file_targets[sp] = final_target
+            all_candidate_paths.append(sp)
+
+    return {
+        "paths": sorted(all_candidate_paths),
+        "regular_files": regular_files,
+        "symlink_file_targets": symlink_file_targets,
+        "symlinks_contained": symlinks_contained,
+        "symlinks_escaped": symlinks_escaped,
+        "symlinks_broken": symlinks_broken,
+        "excluded_secrets": excluded_secrets,
+    }
+
+
+def list_git_tree_paths(repo_root: Path, git_ref: str) -> list[str]:
+    """List scoped Git tree paths relative to repo_root (which may be a repo subdirectory)."""
+    scope = resolve_git_scope(repo_root, git_ref)
+    return list_git_tree_entries(scope)["paths"]
 
 
 def check_worktree_path(root_resolved: Path, rel_posix: str) -> tuple[str, Path | None, str | None]:
@@ -480,23 +828,69 @@ def check_worktree_path(root_resolved: Path, rel_posix: str) -> tuple[str, Path 
     return ("ok", resolved, detail)
 
 
+def _resolve_git_path_for_read(scope: GitScope, norm_rel: str) -> str:
+    """Resolve a relative path within GitScope, blocking escaped symlinks and following contained ones."""
+    cur = norm_rel
+    for _ in range(16):
+        git_path = scope.to_repo_rel_path(cur)
+        ls_out = run_git_readonly(scope.repo_root, "ls-tree", ["-z", scope.git_ref, "--", git_path])
+        entries = _parse_ls_tree_z(ls_out)
+        if not entries:
+            raise FileNotFoundError(
+                f"File '{norm_rel}' not found in {scope.target_path} at ref '{scope.git_ref}'."
+            )
+        mode, obj_type, _sha, _path = entries[0]
+        if obj_type != "blob":
+            raise FileNotFoundError(
+                f"Path '{norm_rel}' is not a regular file in {scope.target_path} at ref '{scope.git_ref}'."
+            )
+        if mode != "120000":
+            return cur
+        target_str = run_git_readonly(
+            scope.repo_root, "show", [f"{scope.git_ref}:{git_path}"]
+        ).decode("utf-8", errors="replace").strip()
+        resolved, escaped = resolve_relative_link_posix(cur, target_str)
+        if escaped or resolved is None:
+            raise ScopeBoundaryError(
+                f"Git symlink escapes authorized scope and was blocked: {norm_rel}"
+            )
+        if is_secret_path(resolved):
+            raise ScopeBoundaryError(
+                f"Refusing to read excluded secret/credential file via symlink: {resolved}"
+            )
+        cur = resolved
+    raise FileNotFoundError(f"Symlink loop detected in Git ref '{scope.git_ref}' at '{norm_rel}'.")
+
+
 def read_scoped_file(
     root_resolved: Path,
     rel_posix: str,
     git_ref: str | None,
+    *,
+    git_scope: GitScope | None = None,
+    git_symlink_targets: dict[str, str] | None = None,
 ) -> bytes:
     """Read a repo-relative file strictly within root (or immutable git_ref), refusing secrets and escapes."""
     norm = normalize_rel_path(rel_posix)
     if is_secret_path(norm):
         raise ScopeBoundaryError(f"Refusing to read excluded secret/credential file: {norm}")
 
-    if git_ref is not None:
-        safe_ref = validate_git_ref(git_ref)
+    if git_ref is not None or git_scope is not None:
+        scope = git_scope or resolve_git_scope(root_resolved, git_ref or "")
+        if git_symlink_targets is not None:
+            effective = git_symlink_targets.get(norm, norm)
+            if is_secret_path(effective):
+                raise ScopeBoundaryError(
+                    f"Refusing to read excluded secret/credential file: {effective}"
+                )
+        else:
+            effective = _resolve_git_path_for_read(scope, norm)
+        git_path = scope.to_repo_rel_path(effective)
         try:
-            return run_git_readonly(root_resolved, "show", [f"{safe_ref}:{norm}"])
+            return run_git_readonly(scope.repo_root, "show", [f"{scope.git_ref}:{git_path}"])
         except ContextEfficiencyError as exc:
             raise FileNotFoundError(
-                f"File '{norm}' not found in {root_resolved} at ref '{safe_ref}': {exc}"
+                f"File '{norm}' not found in {scope.target_path} at ref '{scope.git_ref}': {exc}"
             ) from exc
 
     status, resolved, detail = check_worktree_path(root_resolved, norm)
@@ -1065,13 +1459,27 @@ def run_discover(
     max_depth: int = 6,
 ) -> dict[str, Any]:
     """Read-only discovery of agent instruction files, skills, links, symlinks, and redundancy."""
-    root_resolved = root.expanduser().resolve()
-    if not root_resolved.is_dir():
-        raise ConfigError(f"Discovery root is not a directory: {root}")
     if max_depth < 0:
         raise ConfigError("--max-depth must be >= 0.")
 
-    source_state = resolve_source_state(root_resolved, git_ref)
+    git_scope: GitScope | None = None
+    if git_ref is not None:
+        git_scope = resolve_git_scope(root, git_ref, require_tree=True)
+        root_resolved = git_scope.target_path
+    else:
+        root_resolved = root.expanduser().resolve()
+        if not root_resolved.is_dir():
+            raise ConfigError(f"Discovery root is not a directory: {root}")
+        # Fail loudly on inaccessible root directories instead of returning 0 files.
+        try:
+            with os.scandir(root_resolved) as it:
+                next(it, None)
+        except OSError as exc:
+            raise ContextEfficiencyError(
+                f"Cannot read discovery directory '{root}': {exc}"
+            ) from exc
+
+    source_state = resolve_source_state(root_resolved, git_ref, git_scope=git_scope)
     includes = include_patterns or []
 
     symlinks_contained: list[dict[str, str]] = []
@@ -1079,16 +1487,29 @@ def run_discover(
     symlinks_broken: list[dict[str, str]] = []
     excluded_secrets: set[str] = set()
     all_candidate_paths: list[str] = []
+    git_symlink_targets: dict[str, str] | None = None
+    git_escaped_paths: set[str] = set()
+    git_broken_paths: set[str] = set()
 
-    if git_ref is not None:
-        all_git_paths = list_git_tree_paths(root_resolved, git_ref)
-        for rel in all_git_paths:
-            if is_secret_path(rel):
-                excluded_secrets.add(rel)
-            else:
-                all_candidate_paths.append(rel)
+    if git_scope is not None:
+        tree_info = list_git_tree_entries(git_scope)
+        all_candidate_paths = tree_info["paths"]
+        git_symlink_targets = tree_info["symlink_file_targets"]
+        symlinks_contained = tree_info["symlinks_contained"]
+        symlinks_escaped = tree_info["symlinks_escaped"]
+        symlinks_broken = tree_info["symlinks_broken"]
+        excluded_secrets = set(tree_info["excluded_secrets"])
+        git_escaped_paths = {s["path"] for s in symlinks_escaped}
+        git_broken_paths = {s["path"] for s in symlinks_broken}
     else:
-        for dirpath, dirnames, filenames in os.walk(root_resolved, followlinks=False):
+        def _raise_walk_error(err: OSError) -> None:
+            raise ContextEfficiencyError(
+                f"Cannot read directory '{err.filename or root}': {err}"
+            ) from err
+
+        for dirpath, dirnames, filenames in os.walk(
+            root_resolved, followlinks=False, onerror=_raise_walk_error
+        ):
             # Prune excluded directories and symlinks to directories
             kept_dirs: list[str] = []
             for dname in sorted(dirnames):
@@ -1146,11 +1567,21 @@ def run_discover(
     # Match custom --include patterns strictly against safe candidate paths
     custom_included: set[str] = set()
     for pat in includes:
-        pat_clean = pat.strip().replace("\\", "/").lstrip("./")
+        pat_raw = pat.strip().replace("\\", "/")
+        if not pat_raw:
+            continue
+        if (
+            "\x00" in pat_raw
+            or pat_raw.startswith("/")
+            or ".." in pat_raw.split("/")
+            or _WINDOWS_DRIVE_RE.match(pat_raw)
+        ):
+            raise ScopeBoundaryError(f"--include pattern must stay within root: {pat!r}")
+        pat_clean = pat_raw
+        while pat_clean.startswith("./"):
+            pat_clean = pat_clean[2:]
         if not pat_clean:
             continue
-        if pat_clean.startswith("/") or ".." in pat_clean.split("/") or _WINDOWS_DRIVE_RE.match(pat_clean):
-            raise ScopeBoundaryError(f"--include pattern must stay within root: {pat!r}")
         for rel in all_candidate_paths:
             if rel == pat_clean or fnmatch.fnmatch(rel, pat_clean):
                 custom_included.add(rel)
@@ -1166,7 +1597,13 @@ def run_discover(
 
     def load_entry(rel: str) -> dict[str, Any]:
         if rel not in file_cache:
-            raw = read_scoped_file(root_resolved, rel, git_ref)
+            raw = read_scoped_file(
+                root_resolved,
+                rel,
+                git_ref,
+                git_scope=git_scope,
+                git_symlink_targets=git_symlink_targets,
+            )
             file_cache[rel] = measure_raw_bytes(tokenizer, rel, raw)
         return file_cache[rel]
 
@@ -1200,7 +1637,7 @@ def run_discover(
                 excluded_secret_links.append({"source": src, "href": href, "resolved": resolved_rel})
                 excluded_secrets.add(resolved_rel)
                 continue
-            if git_ref is None:
+            if git_scope is None:
                 st, _, _ = check_worktree_path(root_resolved, resolved_rel)
                 if st == "escaped_symlink":
                     out_of_scope_links.append({"source": src, "href": href})
@@ -1213,7 +1650,10 @@ def run_discover(
                 if st != "ok":
                     continue
             else:
-                if resolved_rel not in all_candidate_set:
+                if resolved_rel in git_escaped_paths:
+                    out_of_scope_links.append({"source": src, "href": href})
+                    continue
+                if resolved_rel in git_broken_paths or resolved_rel not in all_candidate_set:
                     missing_links.append({"source": src, "href": href, "resolved": resolved_rel})
                     continue
 
@@ -1302,6 +1742,7 @@ def run_discover(
             }
         )
 
+    tok_dict = tokenizer.to_dict()
     return {
         "schema_version": 1,
         "command": "discover",
@@ -1311,10 +1752,13 @@ def run_discover(
             **source_state,
             "content_sha256": compute_corpus_content_hash(file_cache),
         },
-        "tokenizer": tokenizer.to_dict(),
+        "tokenizer": tok_dict,
+        "unit": tok_dict["unit"],
+        "count_kind": tok_dict["count_kind"],
+        "terminology_note": tok_dict["terminology_note"],
         "measurement_type": "modeled_static_instructions",
         "line_ending_policy": "raw_utf8_preserved",
-        "disclaimer": STATIC_DISCLAIMER,
+        "disclaimer": static_disclaimer(tok_dict),
         "summary": {
             "instruction_entry_points": len(entry_point_paths),
             "root_instruction_files": len(root_instruction_paths),
@@ -1449,9 +1893,14 @@ def measure_manifest(
     label: str = "snapshot",
 ) -> dict[str, Any]:
     """Measure static instruction context according to a frozen benchmark manifest."""
-    repo_resolved = repo_root.expanduser().resolve()
-    if not repo_resolved.is_dir():
-        raise ConfigError(f"Repository path is not a directory: {repo_root}")
+    git_scope: GitScope | None = None
+    if git_ref is not None:
+        git_scope = resolve_git_scope(repo_root, git_ref, require_tree=True)
+        repo_resolved = git_scope.target_path
+    else:
+        repo_resolved = repo_root.expanduser().resolve()
+        if not repo_resolved.is_dir():
+            raise ConfigError(f"Repository path is not a directory: {repo_root}")
     manifest_resolved = manifest_path.expanduser().resolve()
     if not manifest_resolved.is_file():
         raise ConfigError(f"Manifest file not found: {manifest_path}")
@@ -1461,13 +1910,13 @@ def measure_manifest(
         raise ConfigError(f"Invalid JSON in manifest '{manifest_path}': {exc}") from exc
 
     manifest = validate_manifest(manifest_raw)
-    source_state = resolve_source_state(repo_resolved, git_ref)
+    source_state = resolve_source_state(repo_resolved, git_ref, git_scope=git_scope)
     file_cache: dict[str, dict[str, Any]] = {}
 
     def get_file(rel: str) -> dict[str, Any]:
         norm = normalize_rel_path(rel)
         if norm not in file_cache:
-            raw = read_scoped_file(repo_resolved, norm, git_ref)
+            raw = read_scoped_file(repo_resolved, norm, git_ref, git_scope=git_scope)
             file_cache[norm] = measure_raw_bytes(tokenizer, norm, raw)
         return file_cache[norm]
 
@@ -1665,6 +2114,7 @@ def measure_manifest(
         "estimated_redundant_tokens": corpus_redundancy["estimated_redundant_tokens"],
     }
 
+    tok_dict = tokenizer.to_dict()
     return {
         "schema_version": 1,
         "command": "measure",
@@ -1678,11 +2128,14 @@ def measure_manifest(
             **source_state,
             "content_sha256": compute_corpus_content_hash(file_cache),
         },
-        "tokenizer": tokenizer.to_dict(),
+        "tokenizer": tok_dict,
+        "unit": tok_dict["unit"],
+        "count_kind": tok_dict["count_kind"],
+        "terminology_note": tok_dict["terminology_note"],
         "measurement_type": "modeled_static_instructions",
         "line_ending_policy": "raw_utf8_preserved",
         "assumptions": [
-            STATIC_DISCLAIMER,
+            static_disclaimer(tok_dict),
             "Per-scenario totals deduplicate unique files across mandatory_startup and task-specific docs unless allow_duplicate_reads is true.",
             "Observed trace metadata (when present) is reported separately under observed_trace_context.",
         ],
@@ -1714,18 +2167,48 @@ def measure_single_file(
     file_path: Path,
     tokenizer: Tokenizer,
     label: str = "snapshot",
+    git_ref: str | None = None,
 ) -> dict[str, Any]:
-    """Measure a single file directly."""
-    resolved = file_path.expanduser().resolve()
-    if not resolved.is_file():
-        raise ConfigError(f"File not found: {file_path}")
-    if is_secret_path(resolved.name):
-        raise ScopeBoundaryError(f"Refusing to read excluded secret/credential file: {resolved.name}")
-    raw = resolved.read_bytes()
-    entry = measure_raw_bytes(tokenizer, resolved.name, raw)
+    """Measure a single file directly (worktree or immutable Git revision)."""
+    if git_ref is not None:
+        resolved, anc_dir, exists = _resolve_existing_ancestor(file_path)
+        if exists and resolved.is_dir():
+            raise ConfigError(f"Expected a file but got a directory: {file_path}")
+        if is_secret_path(resolved.name):
+            raise ScopeBoundaryError(f"Refusing to read excluded secret/credential file: {resolved.name}")
+        scope = resolve_git_scope(resolved.parent, git_ref, require_tree=False)
+        rel_name = resolved.name
+        raw = read_scoped_file(scope.target_path, rel_name, git_ref, git_scope=scope)
+        entry = measure_raw_bytes(tokenizer, rel_name, raw)
+        source_info: dict[str, Any] = {
+            "read_source": "git_ref",
+            "git_ref": scope.git_ref,
+            "commit_sha": scope.commit_sha,
+            "git_repo_root": str(scope.repo_root),
+            "git_subdir": scope.subdir_prefix or None,
+            "content_sha256": entry["sha256"],
+        }
+        display_name = rel_name
+    else:
+        resolved = file_path.expanduser().resolve()
+        if not resolved.is_file():
+            raise ConfigError(f"File not found: {file_path}")
+        if is_secret_path(resolved.name):
+            raise ScopeBoundaryError(f"Refusing to read excluded secret/credential file: {resolved.name}")
+        raw = resolved.read_bytes()
+        entry = measure_raw_bytes(tokenizer, resolved.name, raw)
+        source_info = {
+            "read_source": "file",
+            "git_ref": None,
+            "commit_sha": None,
+            "content_sha256": entry["sha256"],
+        }
+        display_name = resolved.name
+
     pub = public_file_entry(entry)
     skill_disc = entry["skill"]["description_tokens"] if "skill" in entry else 0
     toks = entry["tokens"]
+    tok_dict = tokenizer.to_dict()
     summary = {
         "root_instruction_tokens": toks,
         "auto_loaded_tokens": toks,
@@ -1748,7 +2231,7 @@ def measure_single_file(
         "all_scenario_mean_tokens": float(toks),
         "all_scenario_median_tokens": float(toks),
         "worst_case_scenario_id": "FILE-01",
-        "worst_case_scenario_title": f"Read {resolved.name}",
+        "worst_case_scenario_title": f"Read {display_name}",
         "worst_case_scenario_tokens": toks,
         "worst_case_scenario_files": 1,
         "worst_case_scenario_explicit_reads": 0,
@@ -1765,28 +2248,26 @@ def measure_single_file(
         "command": "measure",
         "measurement_scope": "file",
         "label": label,
-        "project_name": resolved.name,
+        "project_name": display_name,
         "measured_at_utc": datetime.now(timezone.utc).isoformat(),
-        "source": {
-            "read_source": "file",
-            "git_ref": None,
-            "commit_sha": None,
-            "content_sha256": entry["sha256"],
-        },
-        "tokenizer": tokenizer.to_dict(),
+        "source": source_info,
+        "tokenizer": tok_dict,
+        "unit": tok_dict["unit"],
+        "count_kind": tok_dict["count_kind"],
+        "terminology_note": tok_dict["terminology_note"],
         "measurement_type": "modeled_static_instructions",
         "line_ending_policy": "raw_utf8_preserved",
-        "assumptions": [STATIC_DISCLAIMER],
+        "assumptions": [static_disclaimer(tok_dict)],
         "root_instruction": pub,
         "summary": summary,
         "scenarios": [
             {
                 "id": "FILE-01",
                 "category": "routine",
-                "title": f"Read {resolved.name}",
-                "auto_loaded_files": [resolved.name],
+                "title": f"Read {display_name}",
+                "auto_loaded_files": [display_name],
                 "explicit_read_files": [],
-                "unique_files": [resolved.name],
+                "unique_files": [display_name],
                 "auto_loaded_file_count": 1,
                 "explicit_read_count": 0,
                 "total_file_count": 1,
@@ -1924,20 +2405,24 @@ def measure_directory(
         "estimated_redundant_tokens": disc["summary"]["estimated_redundant_tokens"],
     }
 
+    tok_dict = disc["tokenizer"]
     return {
         "schema_version": 1,
         "command": "measure",
         "measurement_scope": scope,
         "label": label,
-        "project_name": root.expanduser().resolve().name,
+        "project_name": Path(disc["root"]).name,
         "measured_at_utc": disc["measured_at_utc"],
         "repo_path": disc["root"],
         "source": disc["source"],
-        "tokenizer": disc["tokenizer"],
+        "tokenizer": tok_dict,
+        "unit": tok_dict["unit"],
+        "count_kind": tok_dict["count_kind"],
+        "terminology_note": tok_dict["terminology_note"],
         "measurement_type": "modeled_static_instructions",
         "line_ending_policy": "raw_utf8_preserved",
         "assumptions": [
-            STATIC_DISCLAIMER,
+            static_disclaimer(tok_dict),
             "Directory/skill mode synthesizes DIR-STARTUP (auto-loaded/core) and DIR-CORPUS (all discovered docs). Use a frozen benchmark manifest for task-specific scenario modeling.",
         ],
         "summary": summary,
@@ -1955,36 +2440,77 @@ def measure_directory(
     }
 
 
+def _extract_optional_str_field(
+    item: dict[str, Any],
+    field: str,
+    rid: str,
+    default: str = "",
+) -> str:
+    """Return stripped string value for an optional traceability field, rejecting non-strings."""
+    val = item.get(field)
+    if val is None:
+        return default
+    if not isinstance(val, str):
+        raise ConfigError(
+            f"Requirement '{rid}' field '{field}' must be a string (or null/omitted), "
+            f"got {type(val).__name__}."
+        )
+    stripped = val.strip()
+    return stripped if stripped else default
+
+
 def validate_traceability_matrix(
     matrix: Any,
     repo_root: Path | None = None,
+    *,
+    git_scope: GitScope | None = None,
 ) -> dict[str, Any]:
     """Validate a behavioral preservation traceability matrix and flag blocking defects."""
     if not isinstance(matrix, dict):
         raise ConfigError("Traceability matrix must be a JSON object.")
+    if "schema_version" in matrix:
+        sv = matrix["schema_version"]
+        if isinstance(sv, bool) or sv != 1:
+            raise ConfigError(
+                f"Unsupported traceability schema_version: {sv!r} (expected 1)."
+            )
     reqs = matrix.get("requirements")
-    if not isinstance(reqs, list):
-        raise ConfigError("Traceability matrix must contain a 'requirements' list.")
+    if not isinstance(reqs, list) or not reqs:
+        raise ConfigError("Traceability matrix must contain a non-empty 'requirements' list.")
 
     status_counts: dict[str, int] = {s: 0 for s in CANONICAL_TRACEABILITY_STATUSES}
     blocking_defects: list[dict[str, Any]] = []
-    root_resolved = repo_root.expanduser().resolve() if repo_root else None
+    root_resolved = (
+        git_scope.target_path
+        if git_scope is not None
+        else (repo_root.expanduser().resolve() if repo_root else None)
+    )
+    seen_ids: set[str] = set()
 
     for idx, item in enumerate(reqs):
         if not isinstance(item, dict):
             raise ConfigError(f"Traceability requirement at index {idx} must be an object.")
-        rid = str(item.get("id", "")).strip()
-        if not rid:
-            raise ConfigError(f"Traceability requirement at index {idx} missing non-empty 'id'.")
+        raw_id = item.get("id")
+        if not isinstance(raw_id, str) or not raw_id.strip():
+            raise ConfigError(f"Traceability requirement at index {idx} missing non-empty string 'id'.")
+        rid = raw_id.strip()
+        if rid in seen_ids:
+            raise ConfigError(f"Duplicate traceability requirement id '{rid}'.")
+        seen_ids.add(rid)
         status = item.get("status")
-        if status not in CANONICAL_TRACEABILITY_STATUSES:
+        if not isinstance(status, str) or status not in CANONICAL_TRACEABILITY_STATUSES:
             raise ConfigError(
                 f"Requirement '{rid}' has invalid status {status!r}. "
                 f"Allowed: {', '.join(CANONICAL_TRACEABILITY_STATUSES)}."
             )
         status_counts[status] += 1
-        category = str(item.get("category", "general")).strip().lower()
+        category = _extract_optional_str_field(item, "category", rid, default="general").lower()
         is_sensitive = category in SENSITIVE_REQUIREMENT_CATEGORIES
+
+        # Always validate companion field types when present so non-strings fail closed (exit 2).
+        vpath = _extract_optional_str_field(item, "verified_discovery_path", rid)
+        auth = _extract_optional_str_field(item, "authorization", rid)
+        sup = _extract_optional_str_field(item, "superseded_by", rid)
 
         if status == "Unresolved":
             blocking_defects.append(
@@ -1999,7 +2525,6 @@ def validate_traceability_matrix(
                 }
             )
         elif status == "Relocated with verified discovery path":
-            vpath = str(item.get("verified_discovery_path", "")).strip()
             if not vpath:
                 blocking_defects.append(
                     {
@@ -2010,6 +2535,32 @@ def validate_traceability_matrix(
                         "message": f"Requirement '{rid}' relocated without 'verified_discovery_path'.",
                     }
                 )
+            elif git_scope is not None:
+                st = "ok"
+                try:
+                    read_scoped_file(
+                        git_scope.target_path,
+                        vpath,
+                        git_scope.git_ref,
+                        git_scope=git_scope,
+                    )
+                except ScopeBoundaryError:
+                    st = "escaped_symlink"
+                except (FileNotFoundError, ContextEfficiencyError):
+                    st = "missing"
+                if st != "ok":
+                    blocking_defects.append(
+                        {
+                            "id": rid,
+                            "category": category,
+                            "defect_type": "missing_relocation_target",
+                            "severity": "high",
+                            "message": (
+                                f"Requirement '{rid}' discovery path '{vpath}' is not a valid in-scope file "
+                                f"at ref '{git_scope.git_ref}' ({st})."
+                            ),
+                        }
+                    )
             elif root_resolved is not None:
                 try:
                     st, _, _ = check_worktree_path(root_resolved, vpath)
@@ -2028,7 +2579,6 @@ def validate_traceability_matrix(
                         }
                     )
         elif status == "Intentionally retired with authorization":
-            auth = str(item.get("authorization", "")).strip()
             if not auth:
                 blocking_defects.append(
                     {
@@ -2040,7 +2590,6 @@ def validate_traceability_matrix(
                     }
                 )
         elif status == "Explicitly superseded":
-            sup = str(item.get("superseded_by", "")).strip()
             if not sup:
                 blocking_defects.append(
                     {
@@ -2053,6 +2602,7 @@ def validate_traceability_matrix(
                 )
 
     return {
+        "schema_version": 1,
         "valid": len(blocking_defects) == 0,
         "total_requirements": len(reqs),
         "status_counts": status_counts,
@@ -2215,19 +2765,20 @@ def compare_reports(
         and len(regression_ids) == 0
     )
 
+    u = _unit_info(c_tok)
     displacement_reasons: list[str] = []
     if displaced_into_secondary_mandatory:
         displacement_reasons.append(
-            f"Root instruction tokens changed by {root_delta:+.1f} while mandatory startup "
+            f"Root instruction {u['plural']} changed by {root_delta:+.1f} while mandatory startup "
             f"changed by {ms_delta:+.1f} (mandatory explicit reads changed by {ms_exp_tok_delta:+.1f})."
         )
     if smaller_root_higher_task:
         displacement_reasons.append(
-            f"Root instruction tokens shrank by {root_delta:+.1f} while task context increased "
+            f"Root instruction {u['plural']} shrank by {root_delta:+.1f} while task context increased "
             f"(mean delta {mean_delta:+.1f}, regressed scenarios: {regression_ids or 'none'})."
         )
 
-    # Illustrative static instruction-token projections
+    # Illustrative static instruction projections
     weighted_saved = round(b_weighted - c_weighted, 2)
     b_unweighted = float(bs.get("all_scenario_mean_tokens", 0.0))
     c_unweighted = float(cs.get("all_scenario_mean_tokens", 0.0))
@@ -2235,7 +2786,9 @@ def compare_reports(
     scales = (10, 100, 500, 1000)
 
     projections = {
-        "disclaimer": PROJECTION_DISCLAIMER,
+        "disclaimer": projection_disclaimer(c_tok),
+        "unit": u["unit"],
+        "count_kind": u["count_kind"],
         "weighted_model": {
             "routine_weight": round(w_routine, 4),
             "specialist_weight": round(w_specialist, 4),
@@ -2274,6 +2827,9 @@ def compare_reports(
         "added_scenarios_in_candidate": added_in_cand,
     }
 
+    terminology_note = c_tok.get("terminology_note") or (
+        f"Counts are {u['display']}; scenario totals represent modeled static instruction context."
+    )
     result: dict[str, Any] = {
         "schema_version": 1,
         "command": "compare",
@@ -2284,8 +2840,11 @@ def compare_reports(
         "baseline_source": base.get("source", {}),
         "candidate_source": cand.get("source", {}),
         "tokenizer": c_tok,
+        "unit": u["unit"],
+        "count_kind": u["count_kind"],
+        "terminology_note": terminology_note,
         "measurement_type": "modeled_static_instructions",
-        "disclaimer": STATIC_DISCLAIMER,
+        "disclaimer": static_disclaimer(c_tok),
         "weighting_method": {
             "routine_weight": round(w_routine, 4),
             "specialist_weight": round(w_specialist, 4),
@@ -2393,6 +2952,14 @@ def run_audit(
         )
 
     # Large root entry points
+    tok_dict = disc["tokenizer"]
+    u = _unit_info(tok_dict)
+    threshold_finding_type = "approximate_threshold" if tok_dict["approximate"] else "measured_threshold"
+    approx_title_suffix = (
+        f" (approximate {u['plural']}; threshold calibrated for tokens)"
+        if tok_dict["approximate"]
+        else ""
+    )
     root_files = [
         f for f in disc["files"]
         if f["classification"]["kind"] in ("root_instruction", "root_override")
@@ -2405,11 +2972,13 @@ def run_audit(
                     "id": f"AUD-LARGE-ROOT:{rf['path']}",
                     "severity": sev,
                     "category": "startup_overhead",
-                    "finding_type": "measured_threshold",
-                    "title": f"Large root instruction entry point: {rf['path']}",
+                    "finding_type": threshold_finding_type,
+                    "title": f"Large root instruction entry point: {rf['path']}{approx_title_suffix}",
                     "measured_evidence": {
                         "path": rf["path"],
                         "tokens": rf["tokens"],
+                        "unit": u["unit"],
+                        "count_kind": u["count_kind"],
                         "lines": rf["lines"],
                         "threshold_tokens": root_token_threshold,
                     },
@@ -2435,12 +3004,17 @@ def run_audit(
                     "id": "AUD-MANDATORY-CHAIN",
                     "severity": "high" if mandatory_target_tokens >= 2500 else "medium",
                     "category": "mandatory_chain",
-                    "finding_type": "measured_threshold",
-                    "title": "Root instruction file mandates reading large or multiple secondary files",
+                    "finding_type": threshold_finding_type,
+                    "title": (
+                        f"Root instruction file mandates reading large or multiple secondary files"
+                        f"{approx_title_suffix}"
+                    ),
                     "measured_evidence": {
                         "directive_count": len(disc["mandatory_read_directives"]),
                         "target_files": all_targets,
                         "target_tokens": mandatory_target_tokens,
+                        "unit": u["unit"],
+                        "count_kind": u["count_kind"],
                     },
                     "recommendation": (
                         "Convert unconditionally mandatory secondary reads into task-triggered "
@@ -2477,12 +3051,14 @@ def run_audit(
                 "id": "AUD-DUPLICATION",
                 "severity": "medium" if red["estimated_redundant_tokens"] >= 300 else "low",
                 "category": "redundancy",
-                "finding_type": "measured_threshold",
-                "title": "Duplicated instruction files or paragraphs detected",
+                "finding_type": threshold_finding_type,
+                "title": f"Duplicated instruction files or paragraphs detected{approx_title_suffix}",
                 "measured_evidence": {
                     "duplicate_file_groups": red["duplicate_file_groups"],
                     "duplicate_paragraph_blocks": red["duplicate_paragraph_blocks"],
                     "estimated_redundant_tokens": red["estimated_redundant_tokens"],
+                    "unit": u["unit"],
+                    "count_kind": u["count_kind"],
                     "top_duplicate_paragraphs": red["top_duplicate_paragraphs"][:5],
                 },
                 "recommendation": (
@@ -2501,12 +3077,14 @@ def run_audit(
                     "id": f"AUD-LARGE-SKILL:{sk['path']}",
                     "severity": sev,
                     "category": "startup_overhead",
-                    "finding_type": "measured_threshold",
-                    "title": f"Large core skill definition: {sk['path']}",
+                    "finding_type": threshold_finding_type,
+                    "title": f"Large core skill definition: {sk['path']}{approx_title_suffix}",
                     "measured_evidence": {
                         "path": sk["path"],
                         "full_tokens": sk["full_tokens"],
                         "body_tokens": sk["body_tokens"],
+                        "unit": u["unit"],
+                        "count_kind": u["count_kind"],
                         "threshold_tokens": root_token_threshold,
                     },
                     "recommendation": (
@@ -2521,11 +3099,13 @@ def run_audit(
                     "id": f"AUD-SKILL-DESC:{sk['path']}",
                     "severity": "medium" if sk["description_tokens"] > skill_desc_token_threshold * 2 else "low",
                     "category": "skill_discovery",
-                    "finding_type": "measured_threshold",
-                    "title": f"Oversized skill discovery description: {sk['path']}",
+                    "finding_type": threshold_finding_type,
+                    "title": f"Oversized skill discovery description: {sk['path']}{approx_title_suffix}",
                     "measured_evidence": {
                         "path": sk["path"],
                         "description_tokens": sk["description_tokens"],
+                        "unit": u["unit"],
+                        "count_kind": u["count_kind"],
                         "threshold_tokens": skill_desc_token_threshold,
                     },
                     "recommendation": (
@@ -2550,6 +3130,8 @@ def run_audit(
                 "measured_evidence": {
                     "root_entry_points": root_paths,
                     "combined_root_tokens": sum(f["tokens"] for f in root_files),
+                    "unit": u["unit"],
+                    "count_kind": u["count_kind"],
                 },
                 "recommendation": (
                     "Maintain one canonical root instruction file (e.g., AGENTS.md) and keep "
@@ -2567,9 +3149,12 @@ def run_audit(
         "measured_at_utc": disc["measured_at_utc"],
         "root": disc["root"],
         "source": disc["source"],
-        "tokenizer": disc["tokenizer"],
+        "tokenizer": tok_dict,
+        "unit": tok_dict["unit"],
+        "count_kind": tok_dict["count_kind"],
+        "terminology_note": tok_dict["terminology_note"],
         "measurement_type": "modeled_static_instructions",
-        "disclaimer": STATIC_DISCLAIMER,
+        "disclaimer": static_disclaimer(tok_dict),
         "thresholds": {
             "root_token_threshold": root_token_threshold,
             "skill_desc_token_threshold": skill_desc_token_threshold,
@@ -2585,15 +3170,24 @@ def run_audit(
 def _render_discover(data: dict[str, Any], fmt: str) -> str:
     if fmt == "json":
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    tok = data["tokenizer"]
+    u = _unit_info(tok)
     if fmt == "csv":
         buf = io.StringIO()
+        count_col = (
+            "tokens"
+            if u["count_kind"] == "exact_tokens"
+            else ("whitespace_units" if u["count_kind"] == "whitespace_units" else "utf8_bytes")
+        )
         fields = [
             "path",
             "kind",
             "agents",
             "scope",
             "loading",
-            "tokens",
+            "count_kind",
+            "unit",
+            count_col,
             "bytes",
             "lines",
             "line_endings",
@@ -2611,7 +3205,9 @@ def _render_discover(data: dict[str, Any], fmt: str) -> str:
                     "agents": ";".join(c["agents"]),
                     "scope": c["scope"],
                     "loading": c["loading"],
-                    "tokens": f["tokens"],
+                    "count_kind": u["count_kind"],
+                    "unit": u["unit"],
+                    count_col: f["tokens"],
                     "bytes": f["bytes"],
                     "lines": f["lines"],
                     "line_endings": f["line_endings"],
@@ -2622,33 +3218,33 @@ def _render_discover(data: dict[str, Any], fmt: str) -> str:
         return buf.getvalue()
 
     s = data["summary"]
-    tok = data["tokenizer"]
-    approx_tag = " [APPROXIMATE / NON-TIKTOKEN]" if tok["approximate"] else ""
+    src = data["source"]
+    subdir_note = f" | Subdir: `{src['git_subdir']}`" if src.get("git_subdir") else ""
     if fmt == "markdown":
         lines = [
             f"# Context Efficiency Discovery (`{Path(data['root']).name}`)",
             "",
-            f"- Tokenizer: `{tok['name']} {tok['version']} ({tok['encoding']})`{approx_tag}",
-            f"- Source: `{data['source']['read_source']}` | Content SHA-256: `{data['source']['content_sha256'][:12]}`",
+            f"- Measurement: **{u['display']}**",
+            f"- Source: `{src['read_source']}`{subdir_note} | Content SHA-256: `{src['content_sha256'][:12]}`",
             f"- {data['disclaimer']}",
             "",
             "| Metric | Value |",
             "| --- | ---: |",
             f"| Instruction entry points | {s['instruction_entry_points']} |",
-            f"| Root instruction tokens | {s['root_instruction_tokens']:,} |",
+            f"| Root instruction {u['plural']} | {s['root_instruction_tokens']:,} |",
             f"| Skills discovered | {s['skills_count']} |",
-            f"| Skill discovery tokens (descriptions) | {s['skill_discovery_tokens']:,} |",
+            f"| Skill discovery {u['plural']} (descriptions) | {s['skill_discovery_tokens']:,} |",
             f"| Unique corpus files | {s['unique_corpus_files']} |",
-            f"| Unique corpus tokens | {s['unique_corpus_tokens']:,} |",
+            f"| Unique corpus {u['plural']} | {s['unique_corpus_tokens']:,} |",
             f"| Max reference depth | {s['max_reference_depth']} |",
             f"| Circular / Missing / Out-of-scope links | {s['circular_links_count']} / {s['missing_links_count']} / {s['out_of_scope_links_count']} |",
             f"| Symlinks (contained / escaped / broken) | {s['symlinks_contained_count']} / {s['symlinks_escaped_count']} / {s['symlinks_broken_count']} |",
             f"| Excluded secret files | {s['excluded_secret_files_count']} |",
-            f"| Estimated redundant tokens | {s['estimated_redundant_tokens']:,} |",
+            f"| Estimated redundant {u['plural']} | {s['estimated_redundant_tokens']:,} |",
             "",
             "## Discovered Files",
             "",
-            "| Path | Kind | Loading | Tokens | Lines |",
+            f"| Path | Kind | Loading | {u['col_header']} | Lines |",
             "| --- | --- | --- | ---: | ---: |",
         ]
         for f in data["files"]:
@@ -2659,19 +3255,20 @@ def _render_discover(data: dict[str, Any], fmt: str) -> str:
         return "\n".join(lines) + "\n"
 
     # summary
+    unit_s = u["short"]
     lines = [
         f"Context Discovery | {data['root']}",
-        f"Tokenizer: {tok['name']} {tok['version']} ({tok['encoding']}){approx_tag}",
-        f"Source: {data['source']['read_source']} (sha256: {data['source']['content_sha256'][:12]})",
+        f"Measurement: {u['display']}",
+        f"Source: {src['read_source']} (sha256: {src['content_sha256'][:12]})",
         f"  Entry points:            {s['instruction_entry_points']} (root: {s['root_instruction_files']}, skills: {s['skills_count']})",
-        f"  Root instruction tokens: {s['root_instruction_tokens']:,}",
-        f"  Skill discovery tokens:  {s['skill_discovery_tokens']:,} (full SKILL.md: {s['skill_full_tokens']:,})",
-        f"  Unique corpus:           {s['unique_corpus_tokens']:,} tok across {s['unique_corpus_files']} files",
+        f"  Root instruction:        {s['root_instruction_tokens']:,} {unit_s}",
+        f"  Skill discovery:         {s['skill_discovery_tokens']:,} {unit_s} (full SKILL.md: {s['skill_full_tokens']:,} {unit_s})",
+        f"  Unique corpus:           {s['unique_corpus_tokens']:,} {unit_s} across {s['unique_corpus_files']} files",
         f"  Max reference depth:     {s['max_reference_depth']}",
         f"  Links (circ/miss/oob):   {s['circular_links_count']} / {s['missing_links_count']} / {s['out_of_scope_links_count']}",
         f"  Symlinks (ok/esc/brk):   {s['symlinks_contained_count']} / {s['symlinks_escaped_count']} / {s['symlinks_broken_count']}",
         f"  Excluded secret files:   {s['excluded_secret_files_count']}",
-        f"  Estimated redundancy:    {s['estimated_redundant_tokens']:,} tok ({s['duplicate_paragraph_blocks']} dup paragraphs)",
+        f"  Estimated redundancy:    {s['estimated_redundant_tokens']:,} {unit_s} ({s['duplicate_paragraph_blocks']} dup paragraphs)",
     ]
     return "\n".join(lines) + "\n"
 
@@ -2679,8 +3276,15 @@ def _render_discover(data: dict[str, Any], fmt: str) -> str:
 def _render_measure(data: dict[str, Any], fmt: str) -> str:
     if fmt == "json":
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    tok = data["tokenizer"]
+    u = _unit_info(tok)
     if fmt == "csv":
         buf = io.StringIO()
+        sfx = (
+            "tokens"
+            if u["count_kind"] == "exact_tokens"
+            else ("whitespace_units" if u["count_kind"] == "whitespace_units" else "utf8_bytes")
+        )
         fields = [
             "label",
             "project_name",
@@ -2689,19 +3293,21 @@ def _render_measure(data: dict[str, Any], fmt: str) -> str:
             "commit_sha",
             "tokenizer",
             "encoding",
+            "count_kind",
+            "unit",
             "scenario_id",
             "category",
             "title",
             "auto_loaded_file_count",
             "explicit_read_count",
             "total_file_count",
-            "auto_loaded_tokens",
-            "explicit_read_tokens",
-            "conditional_task_tokens",
-            "skill_discovery_tokens",
-            "skill_activation_tokens",
+            f"auto_loaded_{sfx}",
+            f"explicit_read_{sfx}",
+            f"conditional_task_{sfx}",
+            f"skill_discovery_{sfx}",
+            f"skill_activation_{sfx}",
             "max_reference_depth",
-            "total_modeled_tokens",
+            f"total_modeled_{sfx}",
         ]
         writer = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
@@ -2713,53 +3319,54 @@ def _render_measure(data: dict[str, Any], fmt: str) -> str:
                     "measurement_scope": data["measurement_scope"],
                     "read_source": data["source"]["read_source"],
                     "commit_sha": data["source"].get("commit_sha") or "",
-                    "tokenizer": data["tokenizer"]["name"],
-                    "encoding": data["tokenizer"]["encoding"],
+                    "tokenizer": tok["name"],
+                    "encoding": tok["encoding"],
+                    "count_kind": u["count_kind"],
+                    "unit": u["unit"],
                     "scenario_id": sc["id"],
                     "category": sc["category"],
                     "title": sc["title"],
                     "auto_loaded_file_count": sc["auto_loaded_file_count"],
                     "explicit_read_count": sc["explicit_read_count"],
                     "total_file_count": sc["total_file_count"],
-                    "auto_loaded_tokens": sc["auto_loaded_tokens"],
-                    "explicit_read_tokens": sc["explicit_read_tokens"],
-                    "conditional_task_tokens": sc["conditional_task_tokens"],
-                    "skill_discovery_tokens": sc["skill_discovery_tokens"],
-                    "skill_activation_tokens": sc["skill_activation_tokens"],
+                    f"auto_loaded_{sfx}": sc["auto_loaded_tokens"],
+                    f"explicit_read_{sfx}": sc["explicit_read_tokens"],
+                    f"conditional_task_{sfx}": sc["conditional_task_tokens"],
+                    f"skill_discovery_{sfx}": sc["skill_discovery_tokens"],
+                    f"skill_activation_{sfx}": sc["skill_activation_tokens"],
                     "max_reference_depth": sc["max_reference_depth"],
-                    "total_modeled_tokens": sc["total_modeled_tokens"],
+                    f"total_modeled_{sfx}": sc["total_modeled_tokens"],
                 }
             )
         return buf.getvalue()
 
     s = data["summary"]
-    tok = data["tokenizer"]
-    approx_tag = " [APPROXIMATE / NON-TIKTOKEN]" if tok["approximate"] else ""
+    unit_s = u["short"]
     if fmt == "markdown":
         lines = [
             f"# Context Measurement: `{data['project_name']}` ({data['label']})",
             "",
-            f"- Scope: `{data['measurement_scope']}` | Tokenizer: `{tok['name']} {tok['version']} ({tok['encoding']})`{approx_tag}",
+            f"- Scope: `{data['measurement_scope']}` | Measurement: **{u['display']}**",
             f"- Source: `{data['source']['read_source']}` | Commit: `{data['source'].get('commit_sha') or 'N/A'}` | Content SHA-256: `{data['source']['content_sha256'][:12]}`",
-            f"- {STATIC_DISCLAIMER}",
+            f"- {static_disclaimer(tok)}",
             "",
             "| Metric | Value |",
             "| --- | ---: |",
-            f"| Root instruction tokens | {s['root_instruction_tokens']:,} |",
-            f"| Auto-loaded tokens | {s['auto_loaded_tokens']:,} |",
-            f"| Mandatory startup tokens | {s['mandatory_startup_tokens']:,} |",
-            f"| Skill discovery tokens | {s['skill_discovery_tokens']:,} |",
-            f"| Routine scenario avg ({s['routine_scenario_count']}) | {s['routine_avg_tokens']:,.1f} |",
-            f"| Specialist scenario avg ({s['specialist_scenario_count']}) | {s['specialist_avg_tokens']:,.1f} |",
-            f"| All-scenario mean / median | {s['all_scenario_mean_tokens']:,.1f} / {s['all_scenario_median_tokens']:,.1f} |",
+            f"| Root instruction {u['plural']} | {s['root_instruction_tokens']:,} |",
+            f"| Auto-loaded {u['plural']} | {s['auto_loaded_tokens']:,} |",
+            f"| Mandatory startup {u['plural']} | {s['mandatory_startup_tokens']:,} |",
+            f"| Skill discovery {u['plural']} | {s['skill_discovery_tokens']:,} |",
+            f"| Modeled routine scenario avg ({s['routine_scenario_count']}) | {s['routine_avg_tokens']:,.1f} |",
+            f"| Modeled specialist scenario avg ({s['specialist_scenario_count']}) | {s['specialist_avg_tokens']:,.1f} |",
+            f"| Modeled all-scenario mean / median | {s['all_scenario_mean_tokens']:,.1f} / {s['all_scenario_median_tokens']:,.1f} |",
             f"| Worst-case scenario (`{s['worst_case_scenario_id']}`) | {s['worst_case_scenario_tokens']:,} |",
             f"| Unique applicable corpus ({s['unique_corpus_files']} files) | {s['unique_corpus_tokens']:,} |",
             f"| Max reference depth | {s['max_reference_depth']} |",
-            f"| Estimated redundant tokens | {s['estimated_redundant_tokens']:,} |",
+            f"| Estimated redundant {u['plural']} | {s['estimated_redundant_tokens']:,} |",
             "",
-            "## Scenarios",
+            "## Modeled Scenarios",
             "",
-            "| ID | Category | Title | Total (tok) | Auto / Explicit (tok) | Reads (tot/exp) | Depth |",
+            f"| ID | Category | Title | Total ({unit_s}) | Auto / Explicit ({unit_s}) | Reads (tot/exp) | Depth |",
             "| --- | --- | --- | ---: | ---: | :---: | ---: |",
         ]
         for sc in data.get("scenarios", []):
@@ -2772,18 +3379,18 @@ def _render_measure(data: dict[str, Any], fmt: str) -> str:
 
     lines = [
         f"Context Measurement [{data['label']}] | {data['project_name']} ({data['measurement_scope']})",
-        f"Tokenizer: {tok['name']} {tok['version']} ({tok['encoding']}){approx_tag}",
+        f"Measurement: {u['display']}",
         f"Source: {data['source']['read_source']} | Commit: {data['source'].get('commit_sha') or 'N/A'} | Hash: {data['source']['content_sha256'][:12]}",
-        f"  Root instruction:      {s['root_instruction_tokens']:,} tok",
-        f"  Auto-loaded:           {s['auto_loaded_tokens']:,} tok ({s['mandatory_startup_auto_loaded_files']} files)",
-        f"  Mandatory startup:     {s['mandatory_startup_tokens']:,} tok ({s['mandatory_startup_total_files']} files, {s['mandatory_startup_explicit_reads']} explicit)",
-        f"  Skill discovery:       {s['skill_discovery_tokens']:,} tok",
-        f"  Routine avg ({s['routine_scenario_count']}):       {s['routine_avg_tokens']:,.1f} tok",
-        f"  Specialist avg ({s['specialist_scenario_count']}):    {s['specialist_avg_tokens']:,.1f} tok",
-        f"  Mean / Median:         {s['all_scenario_mean_tokens']:,.1f} / {s['all_scenario_median_tokens']:,.1f} tok",
-        f"  Worst-case:            {s['worst_case_scenario_id']} ({s['worst_case_scenario_tokens']:,} tok)",
-        f"  Unique corpus:         {s['unique_corpus_tokens']:,} tok ({s['unique_corpus_files']} files, depth {s['max_reference_depth']})",
-        f"  Estimated redundancy:  {s['estimated_redundant_tokens']:,} tok",
+        f"  Root instruction:      {s['root_instruction_tokens']:,} {unit_s}",
+        f"  Auto-loaded:           {s['auto_loaded_tokens']:,} {unit_s} ({s['mandatory_startup_auto_loaded_files']} files)",
+        f"  Mandatory startup:     {s['mandatory_startup_tokens']:,} {unit_s} ({s['mandatory_startup_total_files']} files, {s['mandatory_startup_explicit_reads']} explicit)",
+        f"  Skill discovery:       {s['skill_discovery_tokens']:,} {unit_s}",
+        f"  Routine avg ({s['routine_scenario_count']}):       {s['routine_avg_tokens']:,.1f} {unit_s} (modeled)",
+        f"  Specialist avg ({s['specialist_scenario_count']}):    {s['specialist_avg_tokens']:,.1f} {unit_s} (modeled)",
+        f"  Mean / Median:         {s['all_scenario_mean_tokens']:,.1f} / {s['all_scenario_median_tokens']:,.1f} {unit_s} (modeled)",
+        f"  Worst-case:            {s['worst_case_scenario_id']} ({s['worst_case_scenario_tokens']:,} {unit_s})",
+        f"  Unique corpus:         {s['unique_corpus_tokens']:,} {unit_s} ({s['unique_corpus_files']} files, depth {s['max_reference_depth']})",
+        f"  Estimated redundancy:  {s['estimated_redundant_tokens']:,} {unit_s}",
     ]
     return "\n".join(lines) + "\n"
 
@@ -2791,56 +3398,99 @@ def _render_measure(data: dict[str, Any], fmt: str) -> str:
 def _render_compare(data: dict[str, Any], fmt: str) -> str:
     if fmt == "json":
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    tok = data["tokenizer"]
+    u = _unit_info(tok)
     if fmt == "csv":
         buf = io.StringIO()
+        if u["count_kind"] == "exact_tokens":
+            base_c, cand_c, delta_c, pct_c, reg_c = (
+                "baseline_tokens",
+                "candidate_tokens",
+                "token_delta",
+                "token_pct_change",
+                "token_regression",
+            )
+        elif u["count_kind"] == "whitespace_units":
+            base_c, cand_c, delta_c, pct_c, reg_c = (
+                "baseline_whitespace_units",
+                "candidate_whitespace_units",
+                "whitespace_unit_delta",
+                "whitespace_unit_pct_change",
+                "unit_regression",
+            )
+        else:
+            base_c, cand_c, delta_c, pct_c, reg_c = (
+                "baseline_utf8_bytes",
+                "candidate_utf8_bytes",
+                "utf8_byte_delta",
+                "utf8_byte_pct_change",
+                "byte_regression",
+            )
         fields = [
             "scenario_id",
             "category",
             "title",
-            "baseline_tokens",
-            "candidate_tokens",
-            "token_delta",
-            "token_pct_change",
+            "count_kind",
+            "unit",
+            base_c,
+            cand_c,
+            delta_c,
+            pct_c,
             "baseline_total_files",
             "candidate_total_files",
             "file_delta",
             "baseline_explicit_reads",
             "candidate_explicit_reads",
             "explicit_read_delta",
-            "token_regression",
+            reg_c,
         ]
         writer = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for sc in data["scenarios"]:
-            row = dict(sc)
-            if row["token_pct_change"] is None:
-                row["token_pct_change"] = "N/A"
-            writer.writerow(row)
+            pct_val = "N/A" if sc["token_pct_change"] is None else sc["token_pct_change"]
+            writer.writerow(
+                {
+                    "scenario_id": sc["scenario_id"],
+                    "category": sc["category"],
+                    "title": sc["title"],
+                    "count_kind": u["count_kind"],
+                    "unit": u["unit"],
+                    base_c: sc["baseline_tokens"],
+                    cand_c: sc["candidate_tokens"],
+                    delta_c: sc["token_delta"],
+                    pct_c: pct_val,
+                    "baseline_total_files": sc["baseline_total_files"],
+                    "candidate_total_files": sc["candidate_total_files"],
+                    "file_delta": sc["file_delta"],
+                    "baseline_explicit_reads": sc["baseline_explicit_reads"],
+                    "candidate_explicit_reads": sc["candidate_explicit_reads"],
+                    "explicit_read_delta": sc["explicit_read_delta"],
+                    reg_c: sc["token_regression"],
+                }
+            )
         return buf.getvalue()
 
-    tok = data["tokenizer"]
     w = data["weighting_method"]
     diag = data["diagnostics"]
     proj = data["projections"]
     wm = proj["weighted_model"]
     um = proj["unweighted_equal_scenario_mean"]
-    approx_tag = " [APPROXIMATE / NON-TIKTOKEN]" if tok["approximate"] else ""
+    unit_s = u["short"]
+    w_r = int(round(w["routine_weight"] * 100))
+    w_s = int(round(w["specialist_weight"] * 100))
 
     metric_labels = [
-        ("root_instruction_tokens", "Root instruction (tok)"),
-        ("auto_loaded_tokens", "Auto-loaded (tok)"),
-        ("mandatory_startup_tokens", "Mandatory startup (tok)"),
-        ("routine_avg_tokens", "Routine avg (tok)"),
-        ("specialist_avg_tokens", "Specialist avg (tok)"),
-        (
-            "weighted_avg_tokens",
-            f"Weighted avg ({int(round(w['routine_weight'] * 100))}/{int(round(w['specialist_weight'] * 100))}) (tok)",
-        ),
-        ("all_scenario_mean_tokens", "Unweighted scenario mean (tok)"),
-        ("all_scenario_median_tokens", "Scenario median (tok)"),
-        ("worst_case_scenario_tokens", "Worst-case scenario (tok)"),
-        ("unique_corpus_tokens", "Unique corpus (tok)"),
-        ("skill_discovery_tokens", "Skill discovery (tok)"),
+        ("root_instruction_tokens", f"Root instruction ({unit_s})"),
+        ("auto_loaded_tokens", f"Auto-loaded ({unit_s})"),
+        ("mandatory_startup_tokens", f"Mandatory startup ({unit_s})"),
+        ("routine_avg_tokens", f"Routine avg ({unit_s})"),
+        ("specialist_avg_tokens", f"Specialist avg ({unit_s})"),
+        ("weighted_avg_tokens", f"Weighted avg ({w_r}/{w_s}) ({unit_s})"),
+        ("all_scenario_mean_tokens", f"Unweighted scenario mean ({unit_s})"),
+        ("all_scenario_median_tokens", f"Scenario median ({unit_s})"),
+        ("worst_case_scenario_tokens", f"Worst-case scenario ({unit_s})"),
+        ("unique_corpus_tokens", f"Unique corpus ({unit_s})"),
+        ("skill_discovery_tokens", f"Skill discovery ({unit_s})"),
         ("max_reference_depth", "Max reference depth"),
     ]
 
@@ -2848,7 +3498,7 @@ def _render_compare(data: dict[str, Any], fmt: str) -> str:
         lines = [
             f"# Context Efficiency Comparison (`{data['project_name']}`: `{data['baseline_label']}` vs `{data['candidate_label']}`)",
             "",
-            f"- Tokenizer: `{tok['name']} {tok['version']} ({tok['encoding']})`{approx_tag}",
+            f"- Measurement: **{u['display']}**",
             f"- {data['disclaimer']}",
             "",
             "## Summary Metrics",
@@ -2885,7 +3535,7 @@ def _render_compare(data: dict[str, Any], fmt: str) -> str:
                 "",
                 "## Per-Scenario Comparison",
                 "",
-                "| ID | Category | Title | Base (tok) | Cand (tok) | Delta | Reads (tot/exp) | Reg? |",
+                f"| ID | Category | Title | Base ({unit_s}) | Cand ({unit_s}) | Delta | Reads (tot/exp) | Reg? |",
                 "| --- | --- | --- | ---: | ---: | ---: | :---: | :---: |",
             ]
         )
@@ -2901,13 +3551,13 @@ def _render_compare(data: dict[str, Any], fmt: str) -> str:
         lines.extend(
             [
                 "",
-                "## Illustrative Static Instruction-Token Projections",
+                f"## {u['projection_heading']}",
                 "",
                 f"> {proj['disclaimer']}",
                 "",
-                "| Weighting Model | Saved / task | 10 tasks | 100 tasks | 500 tasks | 1,000 tasks |",
+                f"| Weighting Model | Saved ({unit_s}) / task | 10 tasks | 100 tasks | 500 tasks | 1,000 tasks |",
                 "| --- | ---: | ---: | ---: | ---: | ---: |",
-                f"| Weighted ({int(round(w['routine_weight'] * 100))}/{int(round(w['specialist_weight'] * 100))}) | "
+                f"| Weighted ({w_r}/{w_s}) | "
                 f"{wm['saved_tokens_per_task']:,.1f} | {wm['by_fresh_task_count']['10']:,} | "
                 f"{wm['by_fresh_task_count']['100']:,} | {wm['by_fresh_task_count']['500']:,} | "
                 f"{wm['by_fresh_task_count']['1000']:,} |",
@@ -2921,21 +3571,21 @@ def _render_compare(data: dict[str, Any], fmt: str) -> str:
 
     lines = [
         f"Context Comparison | {data['project_name']}: {data['baseline_label']} -> {data['candidate_label']}",
-        f"Tokenizer: {tok['name']} {tok['version']} ({tok['encoding']}){approx_tag}",
+        f"Measurement: {u['display']}",
     ]
     for key, label in metric_labels:
         m = data["metrics"][key]
         lines.append(
-            f"  {label:<32} {m['baseline']:>9,.1f} -> {m['candidate']:>9,.1f}  {fmt_delta(m['baseline'], m['candidate'])}"
+            f"  {label:<34} {m['baseline']:>9,.1f} -> {m['candidate']:>9,.1f}  {fmt_delta(m['baseline'], m['candidate'])}"
         )
     lines.append(
-        f"  Displacement detected:           {'YES' if diag['context_displacement_detected'] else 'no'} "
+        f"  Displacement detected:             {'YES' if diag['context_displacement_detected'] else 'no'} "
         f"(regressions: {diag['token_regressions_count']})"
     )
     if diag["larger_root_lower_task_context"]:
-        lines.append("  Positive signal:                 Larger root legitimately reduced total task context")
+        lines.append("  Positive signal:                   Larger root legitimately reduced total task context")
     lines.append(
-        f"  Illustrative saved/task (70/30): {wm['saved_tokens_per_task']:,.1f} tok "
+        f"  Illustrative saved/task ({w_r}/{w_s}):   {wm['saved_tokens_per_task']:,.1f} {unit_s} "
         f"(100 tasks: {wm['by_fresh_task_count']['100']:,}, 1,000 tasks: {wm['by_fresh_task_count']['1000']:,})"
     )
     lines.append(f"  Note: {proj['disclaimer']}")
@@ -2945,32 +3595,45 @@ def _render_compare(data: dict[str, Any], fmt: str) -> str:
 def _render_audit(data: dict[str, Any], fmt: str) -> str:
     if fmt == "json":
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    tok = data["tokenizer"]
+    u = _unit_info(tok)
     if fmt == "csv":
         buf = io.StringIO()
-        fields = ["id", "severity", "category", "finding_type", "title", "recommendation"]
+        fields = [
+            "id",
+            "severity",
+            "category",
+            "finding_type",
+            "count_kind",
+            "unit",
+            "title",
+            "recommendation",
+        ]
         writer = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for f in data["findings"]:
-            writer.writerow({k: f[k] for k in fields})
+            row = {k: f[k] for k in ("id", "severity", "category", "finding_type", "title", "recommendation")}
+            row["count_kind"] = u["count_kind"]
+            row["unit"] = u["unit"]
+            writer.writerow(row)
         return buf.getvalue()
 
     m = data["measured_metrics"]
-    tok = data["tokenizer"]
-    approx_tag = " [APPROXIMATE / NON-TIKTOKEN]" if tok["approximate"] else ""
+    unit_s = u["short"]
     if fmt == "markdown":
         lines = [
             f"# Context Efficiency Audit (`{Path(data['root']).name}`)",
             "",
-            f"- Tokenizer: `{tok['name']} {tok['version']} ({tok['encoding']})`{approx_tag}",
+            f"- Measurement: **{u['display']}**",
             f"- {data['disclaimer']}",
             "",
-            "## Measured Counts",
+            f"## {u['audit_heading']}",
             "",
-            f"- Root instruction tokens: **{m['root_instruction_tokens']:,}**",
-            f"- Skill discovery tokens: **{m['skill_discovery_tokens']:,}** ({m['skills_count']} skills)",
-            f"- Unique instruction corpus: **{m['unique_corpus_tokens']:,}** tok across {m['unique_corpus_files']} files",
+            f"- Root instruction {u['plural']}: **{m['root_instruction_tokens']:,}**",
+            f"- Skill discovery {u['plural']}: **{m['skill_discovery_tokens']:,}** ({m['skills_count']} skills)",
+            f"- Unique instruction corpus: **{m['unique_corpus_tokens']:,}** {unit_s} across {m['unique_corpus_files']} files",
             f"- Max reference depth: **{m['max_reference_depth']}**",
-            f"- Estimated redundant tokens: **{m['estimated_redundant_tokens']:,}**",
+            f"- Estimated redundant {u['plural']}: **{m['estimated_redundant_tokens']:,}**",
             "",
             f"## Ranked Findings ({data['findings_count']})",
             "",
@@ -2988,15 +3651,20 @@ def _render_audit(data: dict[str, Any], fmt: str) -> str:
         return "\n".join(lines) + "\n"
 
     skill_seg = (
-        f" | skill_core={m['skill_full_tokens']:,} tok | skill_discovery={m['skill_discovery_tokens']:,} tok"
+        f" | skill_core={m['skill_full_tokens']:,} {unit_s} | skill_discovery={m['skill_discovery_tokens']:,} {unit_s}"
         if m["skills_count"] > 0
         else ""
     )
+    summary_prefix = (
+        "Exact tokens"
+        if u["count_kind"] == "exact_tokens"
+        else f"Measured {u['plural']}"
+    )
     lines = [
         f"Context Efficiency Audit | {data['root']}",
-        f"Tokenizer: {tok['name']} {tok['version']} ({tok['encoding']}){approx_tag}",
-        f"Measured: root={m['root_instruction_tokens']:,} tok{skill_seg} | "
-        f"corpus={m['unique_corpus_tokens']:,} tok ({m['unique_corpus_files']} files) | depth={m['max_reference_depth']}",
+        f"Measurement: {u['display']}",
+        f"{summary_prefix}: root={m['root_instruction_tokens']:,} {unit_s}{skill_seg} | "
+        f"corpus={m['unique_corpus_tokens']:,} {unit_s} ({m['unique_corpus_files']} files) | depth={m['max_reference_depth']}",
         f"Findings ({data['findings_count']}):",
     ]
     if not data["findings"]:
@@ -3042,6 +3710,13 @@ def _load_or_measure_input(
     return measure_directory(p, tokenizer, label=label)
 
 
+def _apply_subdir(base: Path, subdir: str | None) -> Path:
+    if not subdir:
+        return base
+    norm = normalize_rel_path(subdir)
+    return base.expanduser() / Path(*norm.split("/"))
+
+
 def cmd_discover(args: argparse.Namespace) -> int:
     tokenizer = load_tokenizer(args.tokenizer, args.encoding)
     data = run_discover(
@@ -3061,52 +3736,68 @@ def cmd_measure(args: argparse.Namespace) -> int:
         repo_path = Path(args.repo) if args.repo else (Path(args.target) if args.target else None)
         if repo_path is None:
             raise ConfigError("When using --manifest, provide --repo <path> (or positional repo path).")
+        effective_repo = _apply_subdir(repo_path, args.subdir)
         data = measure_manifest(
-            repo_path,
+            effective_repo,
             Path(args.manifest),
             tokenizer,
             git_ref=args.git_ref,
             label=args.label,
         )
     elif args.repo:
+        effective_repo = _apply_subdir(Path(args.repo), args.subdir)
         data = measure_directory(
-            Path(args.repo),
+            effective_repo,
             tokenizer,
             git_ref=args.git_ref,
             label=args.label,
             include_patterns=args.include,
         )
     elif args.target:
-        target_p = Path(args.target).expanduser().resolve()
-        if not target_p.exists():
-            raise ConfigError(f"Target path not found: {args.target}")
-        if target_p.is_dir():
+        raw_target = _apply_subdir(Path(args.target), args.subdir)
+        expanded = raw_target.expanduser()
+        if args.git_ref and not expanded.exists():
+            # Allow measuring a directory deleted in worktree at an older Git ref.
             data = measure_directory(
-                target_p,
+                raw_target,
                 tokenizer,
                 git_ref=args.git_ref,
                 label=args.label,
                 include_patterns=args.include,
             )
-        elif target_p.suffix.lower() == ".json":
-            try:
-                parsed = json.loads(target_p.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
-                raise ConfigError(f"Invalid JSON in '{args.target}': {exc}") from exc
-            if isinstance(parsed, dict) and "scenarios" in parsed:
-                data = measure_manifest(
-                    target_p.parent,
+        else:
+            target_p = expanded.resolve()
+            if not target_p.exists():
+                raise ConfigError(f"Target path not found: {args.target}")
+            if target_p.is_dir():
+                data = measure_directory(
                     target_p,
                     tokenizer,
                     git_ref=args.git_ref,
                     label=args.label,
+                    include_patterns=args.include,
                 )
+            elif target_p.suffix.lower() == ".json":
+                try:
+                    parsed = json.loads(target_p.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as exc:
+                    raise ConfigError(f"Invalid JSON in '{args.target}': {exc}") from exc
+                if isinstance(parsed, dict) and "scenarios" in parsed:
+                    data = measure_manifest(
+                        target_p.parent,
+                        target_p,
+                        tokenizer,
+                        git_ref=args.git_ref,
+                        label=args.label,
+                    )
+                else:
+                    data = measure_single_file(
+                        target_p, tokenizer, label=args.label, git_ref=args.git_ref
+                    )
             else:
-                data = measure_single_file(target_p, tokenizer, label=args.label)
-        else:
-            if args.git_ref:
-                raise ConfigError("--git-ref cannot be used with a standalone file target; pass --repo.")
-            data = measure_single_file(target_p, tokenizer, label=args.label)
+                data = measure_single_file(
+                    target_p, tokenizer, label=args.label, git_ref=args.git_ref
+                )
     else:
         raise ConfigError("Specify a target path, --repo, or --repo + --manifest.")
 
@@ -3119,25 +3810,34 @@ def cmd_compare(args: argparse.Namespace) -> int:
     has_pair_mode = bool(args.baseline or args.candidate)
     if has_git_mode and has_pair_mode:
         raise ConfigError("Use either --baseline/--candidate OR --repo/--base/--head, not both.")
+    if args.subdir and not args.repo:
+        raise ConfigError("--subdir requires --repo.")
 
     repo_root_for_trace: Path | None = None
+    trace_git_scope: GitScope | None = None
     if has_git_mode:
         if not (args.repo and args.base and args.head):
             raise ConfigError("Git ref comparison requires --repo, --base, and --head.")
         tokenizer = load_tokenizer(args.tokenizer, args.encoding)
-        repo_p = Path(args.repo)
-        repo_root_for_trace = repo_p
+        effective_repo = _apply_subdir(Path(args.repo), args.subdir)
+        repo_root_for_trace = effective_repo
         if args.manifest:
             head_manifest = Path(args.head_manifest) if args.head_manifest else Path(args.manifest)
             base_report = measure_manifest(
-                repo_p, Path(args.manifest), tokenizer, git_ref=args.base, label=args.base
+                effective_repo, Path(args.manifest), tokenizer, git_ref=args.base, label=args.base
             )
             cand_report = measure_manifest(
-                repo_p, head_manifest, tokenizer, git_ref=args.head, label=args.head
+                effective_repo, head_manifest, tokenizer, git_ref=args.head, label=args.head
             )
         else:
-            base_report = measure_directory(repo_p, tokenizer, git_ref=args.base, label=args.base)
-            cand_report = measure_directory(repo_p, tokenizer, git_ref=args.head, label=args.head)
+            base_report = measure_directory(
+                effective_repo, tokenizer, git_ref=args.base, label=args.base
+            )
+            cand_report = measure_directory(
+                effective_repo, tokenizer, git_ref=args.head, label=args.head
+            )
+        if args.traceability:
+            trace_git_scope = resolve_git_scope(effective_repo, args.head, require_tree=True)
     elif has_pair_mode:
         if not (args.baseline and args.candidate):
             raise ConfigError("Comparison requires both --baseline and --candidate.")
@@ -3167,7 +3867,9 @@ def cmd_compare(args: argparse.Namespace) -> int:
             tr_raw = json.loads(tr_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
             raise ConfigError(f"Invalid JSON in traceability file '{args.traceability}': {exc}") from exc
-        trace_result = validate_traceability_matrix(tr_raw, repo_root=repo_root_for_trace)
+        trace_result = validate_traceability_matrix(
+            tr_raw, repo_root=repo_root_for_trace, git_scope=trace_git_scope
+        )
 
     comparison = compare_reports(
         base_report,
@@ -3207,7 +3909,7 @@ def _add_common_flags(p: argparse.ArgumentParser) -> None:
         "--tokenizer",
         default=DEFAULT_TOKENIZER,
         choices=VALID_TOKENIZERS,
-        help="Tokenizer backend (default: tiktoken; whitespace/utf8-bytes are approximate).",
+        help="Measurement backend: tiktoken (exact tokens, default), whitespace (whitespace units), or utf8-bytes (UTF-8 bytes).",
     )
     p.add_argument(
         "--encoding",
@@ -3231,27 +3933,35 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_disc = sub.add_parser("discover", help="Discover instruction files, skills, links, and redundancy.")
-    p_disc.add_argument("root", help="Repository or directory root to inspect.")
-    p_disc.add_argument("--git-ref", help="Optional immutable Git ref/commit SHA to inspect.")
-    p_disc.add_argument("--include", action="append", default=[], help="Extra repo-relative path or glob to include.")
+    p_disc.add_argument("root", help="Repository root or subdirectory to inspect.")
+    p_disc.add_argument(
+        "--git-ref",
+        help="Optional immutable Git ref/commit SHA (scoped strictly to the target directory).",
+    )
+    p_disc.add_argument("--include", action="append", default=[], help="Extra root-relative path or glob to include.")
     p_disc.add_argument("--max-depth", type=int, default=6, help="Max relative link traversal depth (default: 6).")
     _add_common_flags(p_disc)
     p_disc.set_defaults(func=cmd_discover)
 
     p_meas = sub.add_parser("measure", help="Measure a file, directory, skill, or benchmark manifest.")
-    p_meas.add_argument("target", nargs="?", help="File, directory, skill directory, or manifest JSON path.")
-    p_meas.add_argument("--repo", help="Repository root path (used with --manifest or standalone).")
+    p_meas.add_argument("target", nargs="?", help="File, repository root, subdirectory, skill dir, or manifest JSON path.")
+    p_meas.add_argument("--repo", help="Repository root or subdirectory path (used with --manifest or standalone).")
+    p_meas.add_argument("--subdir", help="Optional relative subdirectory inside --repo or target to scope measurements to.")
     p_meas.add_argument("--manifest", help="Frozen JSON benchmark manifest path.")
-    p_meas.add_argument("--git-ref", help="Optional immutable Git ref/commit SHA.")
+    p_meas.add_argument(
+        "--git-ref",
+        help="Optional immutable Git ref/commit SHA (scoped strictly to the target directory).",
+    )
     p_meas.add_argument("--label", default="snapshot", help="Measurement snapshot label (default: snapshot).")
-    p_meas.add_argument("--include", action="append", default=[], help="Extra repo-relative path or glob (dir mode).")
+    p_meas.add_argument("--include", action="append", default=[], help="Extra root-relative path or glob (dir mode).")
     _add_common_flags(p_meas)
     p_meas.set_defaults(func=cmd_measure)
 
     p_cmp = sub.add_parser("compare", help="Compare two measure JSON reports, paths, or Git refs.")
     p_cmp.add_argument("--baseline", help="Baseline measure JSON report or file/directory path.")
     p_cmp.add_argument("--candidate", help="Candidate measure JSON report or file/directory path.")
-    p_cmp.add_argument("--repo", help="Repository path for Git ref comparison.")
+    p_cmp.add_argument("--repo", help="Repository root or subdirectory path for Git ref comparison.")
+    p_cmp.add_argument("--subdir", help="Optional relative subdirectory inside --repo to scope Git ref comparison.")
     p_cmp.add_argument("--base", help="Base Git ref/commit SHA (requires --repo).")
     p_cmp.add_argument("--head", help="Head Git ref/commit SHA (requires --repo).")
     p_cmp.add_argument("--manifest", help="Optional benchmark manifest for Git ref comparison.")
@@ -3268,9 +3978,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_cmp.set_defaults(func=cmd_compare)
 
     p_aud = sub.add_parser("audit", help="Run discovery plus ranked evidence-backed efficiency findings.")
-    p_aud.add_argument("root", help="Repository or skill directory to audit.")
-    p_aud.add_argument("--git-ref", help="Optional immutable Git ref/commit SHA.")
-    p_aud.add_argument("--include", action="append", default=[], help="Extra repo-relative path or glob to include.")
+    p_aud.add_argument("root", help="Repository root or skill subdirectory to audit.")
+    p_aud.add_argument(
+        "--git-ref",
+        help="Optional immutable Git ref/commit SHA (scoped strictly to the target directory).",
+    )
+    p_aud.add_argument("--include", action="append", default=[], help="Extra root-relative path or glob to include.")
     p_aud.add_argument("--max-depth", type=int, default=6, help="Max relative link traversal depth (default: 6).")
     p_aud.add_argument("--root-token-threshold", type=int, default=1500, help="Large root file threshold (default: 1500).")
     p_aud.add_argument("--skill-desc-token-threshold", type=int, default=120, help="Oversized skill description threshold (default: 120).")
@@ -3282,6 +3995,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
