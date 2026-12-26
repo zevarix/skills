@@ -9,11 +9,11 @@ Installable workflows for coding agents.
 
 ## Product development workflows
 
-Use Intake to establish the objective, App Design to explore and verify UI proposals, Next to carry work forward, Focus for a bounded problem, Acceptance Testing to verify the actual product, and Reflection to learn from the outcome. Engineering Discipline guides implementation and process throughout. Use Session Continuity when work must resume in another session. Each skill is independently installable and grants no project authority.
+Start with Intake to define the goal. Use App Design for UI proposals, Next to move implementation forward, Acceptance Testing to verify the product, and Reflection to carry lessons into the next cycle. Choose the steps that fit your task. Each skill installs independently and grants no project authority.
 
-![Zevarix Skills workflow map: a typical development flow with optional Focus support, independent specialist skills, and Engineering Discipline and Session Continuity across every phase.](docs/workflow.svg)
+![Zevarix Skills workflow map showing the five-stage development cycle, two optional work modes, five specialists, and three skills that support the whole cycle.](docs/workflow.svg)
 
-Combine workflows as needed; they are complementary, not mandatory gates. Dashed connectors indicate optional Focus support and feedback into Intake. Engineering Discipline and Session Continuity apply across the work.
+Dashed lines show optional support. Use Focus for one bounded problem or Instant Workflow for small, verifiable steps with ChatGPT Instant or other constrained sessions. Bring in specialists as needed. Engineering Discipline guides decisions, Session Continuity helps you resume work, and Context Efficiency reduces unnecessary reading.
 
 ## Engineering Discipline
 
