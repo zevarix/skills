@@ -30,6 +30,6 @@ After each save, allow the host to finish processing. Independently reload the p
 
 Report scope, validation, updated and skipped names, retained differences, verification evidence and blockers. Keep private paths, identifiers and account evidence out of public reports.
 
-## Updating Skill Sync itself
+## When Skill Sync is a target
 
-Use the previously loaded procedure for one bounded pass. Pin the approved release, update Skill Sync last, then independently verify the saved copy. Repeat the comparison read-only to confirm no further write is needed. Do not recursively invoke the newly installed instructions.
+Treat the running package as read-only. For an explicit request covering Skill Sync, finish the other targets and provide a read-only comparison against the pinned release. End the active run. Only the host's separate skill manager may apply that release to the existing installation. Verify the saved package independently with a second read-only comparison. Never load replacement instructions during the operation or schedule another run.
