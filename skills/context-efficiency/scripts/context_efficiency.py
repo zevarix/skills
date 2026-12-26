@@ -482,7 +482,7 @@ def run_git_readonly(repo_root: Path, subcommand: str, args: list[str]) -> bytes
     """Execute strictly read-only git subcommands (rev-parse, show, ls-tree) with shell=False."""
     if subcommand not in ("rev-parse", "show", "ls-tree"):
         raise ConfigError(f"Disallowed git subcommand: {subcommand}")
-    cmd = ["git", "-C", str(repo_root), subcommand, *args]
+    cmd = ["git", "-c", "core.quotepath=false", "-C", str(repo_root), subcommand, *args]
     try:
         proc = subprocess.run(cmd, shell=False, capture_output=True, check=False)
     except FileNotFoundError as exc:
@@ -3995,6 +3995,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

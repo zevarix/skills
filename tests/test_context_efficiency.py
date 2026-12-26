@@ -27,12 +27,14 @@ import context_efficiency as ce  # noqa: E402
 
 
 def run_cli(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    """Run context_efficiency.py in a subprocess with the active interpreter."""
+    """Run context_efficiency.py in a subprocess with UTF-8 pipe decoding."""
     return subprocess.run(
         [sys.executable, str(SCRIPT_PATH), *args],
         shell=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=str(cwd) if cwd is not None else None,
         check=False,
     )
@@ -53,17 +55,20 @@ def write_bytes(root: Path, rel: str, data: bytes) -> Path:
     return path
 
 
-def git_run(repo: Path, *args: str) -> str:
+def git_run(repo: Path, *args: str, input_text: str | None = None) -> str:
     env = os.environ.copy()
     env.setdefault("GIT_AUTHOR_NAME", "Example Author")
     env.setdefault("GIT_AUTHOR_EMAIL", "author@example.invalid")
     env.setdefault("GIT_COMMITTER_NAME", "Example Author")
     env.setdefault("GIT_COMMITTER_EMAIL", "author@example.invalid")
     proc = subprocess.run(
-        ["git", "-C", str(repo), *args],
+        ["git", "-c", "core.quotepath=false", "-C", str(repo), *args],
         shell=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        input=input_text,
         env=env,
         check=True,
     )
@@ -1358,8 +1363,12 @@ class GitSubdirectoryScopeTests(unittest.TestCase):
         git_run(repo, "commit", "-m", "unicode paths")
 
         target = repo / subdir_rel
-        wt = json.loads(run_cli("audit", str(target), "--format", "json").stdout)
-        gr = json.loads(run_cli("audit", str(target), "--git-ref", "HEAD", "--format", "json").stdout)
+        wt_proc = run_cli("audit", str(target), "--format", "json")
+        gr_proc = run_cli("audit", str(target), "--git-ref", "HEAD", "--format", "json")
+        self.assertEqual(wt_proc.returncode, 0, wt_proc.stderr)
+        self.assertEqual(gr_proc.returncode, 0, gr_proc.stderr)
+        wt = json.loads(wt_proc.stdout)
+        gr = json.loads(gr_proc.stdout)
         self.assertEqual(wt["measured_metrics"], gr["measured_metrics"])
         self.assertEqual(gr["measured_metrics"]["unique_corpus_files"], 2)
         self.assertEqual(gr["source"]["git_subdir"], subdir_rel)
@@ -1380,34 +1389,71 @@ class GitSubdirectoryScopeTests(unittest.TestCase):
                 "Bad: [Sibling](../beta/SKILL.md), [Root](../../AGENTS.md), [EscSym](references/escape.md)\n"
             ),
         )
-        real_doc = write_text(repo, "skills/alpha/references/real.md", "# Real\nContained doc.\n")
+        write_text(repo, "skills/alpha/references/real.md", "# Real\nContained doc.\n")
+
+        refs_dir = repo / "skills" / "alpha" / "references"
+        alias_link = refs_dir / "alias.md"
+        escape_link = refs_dir / "escape.md"
+        broken_link = refs_dir / "broken.md"
+
+        os_symlinks_created = False
         try:
-            (repo / "skills" / "alpha" / "references" / "alias.md").symlink_to("real.md")
-            (repo / "skills" / "alpha" / "references" / "escape.md").symlink_to("../../beta/SKILL.md")
-            (repo / "skills" / "alpha" / "references" / "broken.md").symlink_to("does-not-exist.md")
-        except OSError as exc:
-            self.skipTest(f"Symlink creation unavailable: {exc}")
+            # Use native Path relative targets so Windows NTFS resolves symlinks properly when enabled.
+            alias_link.symlink_to(Path("real.md"))
+            escape_link.symlink_to(Path("..") / ".." / "beta" / "SKILL.md")
+            broken_link.symlink_to(Path("does-not-exist.md"))
+            os_symlinks_created = (
+                alias_link.is_symlink()
+                and escape_link.is_symlink()
+                and broken_link.is_symlink()
+                and escape_link.resolve(strict=True).is_file()
+            )
+        except OSError:
+            os_symlinks_created = False
 
         git_run(repo, "add", ".")
+        # Always stage portable Git mode 120000 symlink blobs so git_ref checks work regardless of OS/core.symlinks.
+        for rel_git_path, target_posix in (
+            ("skills/alpha/references/alias.md", "real.md"),
+            ("skills/alpha/references/escape.md", "../../beta/SKILL.md"),
+            ("skills/alpha/references/broken.md", "does-not-exist.md"),
+        ):
+            blob_sha = git_run(repo, "hash-object", "-w", "--stdin", input_text=target_posix)
+            git_run(repo, "update-index", "--add", "--cacheinfo", f"120000,{blob_sha},{rel_git_path}")
         git_run(repo, "commit", "-m", "escape fixtures")
         alpha = repo / "skills" / "alpha"
 
-        wt_aud = json.loads(run_cli("audit", str(alpha), "--format", "json").stdout)
-        gr_aud = json.loads(run_cli("audit", str(alpha), "--git-ref", "HEAD", "--format", "json").stdout)
+        wt_proc = run_cli("audit", str(alpha), "--format", "json")
+        gr_proc = run_cli("audit", str(alpha), "--git-ref", "HEAD", "--format", "json")
+        self.assertEqual(wt_proc.returncode, 0, wt_proc.stderr)
+        self.assertEqual(gr_proc.returncode, 0, gr_proc.stderr)
+        wt_aud = json.loads(wt_proc.stdout)
+        gr_aud = json.loads(gr_proc.stdout)
 
-        for label, aud in (("worktree", wt_aud), ("git_ref", gr_aud)):
-            with self.subTest(mode=label):
-                disc = aud["discovery"]
-                self.assertEqual(disc["summary"]["symlinks_contained_count"], 1)
-                self.assertEqual(disc["summary"]["symlinks_escaped_count"], 1)
-                self.assertEqual(disc["summary"]["symlinks_broken_count"], 1)
-                self.assertGreaterEqual(disc["summary"]["out_of_scope_links_count"], 3)
-                paths = {f["path"] for f in disc["files"]}
-                self.assertNotIn("references/escape.md", paths)
-                self.assertEqual(disc["summary"]["unique_corpus_files"], 2)  # SKILL.md + real.md (alias deduped)
-                finding_ids = {f["id"] for f in aud["findings"]}
-                self.assertIn("AUD-SYMLINK-ESCAPE", finding_ids)
-                self.assertIn("AUD-OUT-OF-SCOPE-LINKS", finding_ids)
+        # Git mode (120000) ALWAYS enforces symlink containment on every OS (including Windows).
+        gr_disc = gr_aud["discovery"]
+        self.assertEqual(gr_disc["summary"]["symlinks_contained_count"], 1)
+        self.assertEqual(gr_disc["summary"]["symlinks_escaped_count"], 1)
+        self.assertEqual(gr_disc["summary"]["symlinks_broken_count"], 1)
+        self.assertGreaterEqual(gr_disc["summary"]["out_of_scope_links_count"], 3)
+        self.assertNotIn("references/escape.md", {f["path"] for f in gr_disc["files"]})
+        self.assertEqual(gr_disc["summary"]["unique_corpus_files"], 2)  # SKILL.md + real.md (alias deduped)
+        gr_finding_ids = {f["id"] for f in gr_aud["findings"]}
+        self.assertIn("AUD-SYMLINK-ESCAPE", gr_finding_ids)
+        self.assertIn("AUD-OUT-OF-SCOPE-LINKS", gr_finding_ids)
+
+        # Worktree mode ALWAYS blocks out-of-scope relative links, and checks OS symlinks when OS supports them.
+        wt_disc = wt_aud["discovery"]
+        self.assertGreaterEqual(wt_disc["summary"]["out_of_scope_links_count"], 2)
+        self.assertNotIn("references/escape.md", {f["path"] for f in wt_disc["files"]})
+        wt_finding_ids = {f["id"] for f in wt_aud["findings"]}
+        self.assertIn("AUD-OUT-OF-SCOPE-LINKS", wt_finding_ids)
+        if os_symlinks_created:
+            self.assertEqual(wt_disc["summary"]["symlinks_contained_count"], 1)
+            self.assertEqual(wt_disc["summary"]["symlinks_escaped_count"], 1)
+            self.assertEqual(wt_disc["summary"]["symlinks_broken_count"], 1)
+            self.assertEqual(wt_disc["summary"]["unique_corpus_files"], 2)
+            self.assertIn("AUD-SYMLINK-ESCAPE", wt_finding_ids)
 
         # Direct read through escaped Git symlink must raise ScopeBoundaryError
         with self.assertRaises(ce.ScopeBoundaryError):
