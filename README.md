@@ -134,6 +134,38 @@ npx skills add zevarix/skills --skill performance-optimization --agent codex --c
 
 Try asking, “Use Performance and Optimization to investigate why this operation slows down as the workload grows.” [Read the skill](skills/performance-optimization/SKILL.md).
 
+## Context Efficiency
+
+Measure, audit, benchmark, compare, and safely optimize agent instruction
+context (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Copilot and Cursor rules, and
+`SKILL.md` collections) so agents load only the guidance needed for the task at
+hand. The workflow optimizes **task-specific governance context** rather than
+shrinking root files in isolation, catching context displacement when rules move
+from a root file into another mandatory startup document.
+
+Run read-only audits and repeatable `tiktoken` (`o200k_base`) revision
+comparisons by default, refactor with progressive disclosure only when
+authorized, and verify behavioral preservation with a requirement traceability
+matrix and fresh-context checks. Static instruction token counts measure
+governance text only; they do not prove billing, subscription usage, reasoning
+tokens, tool outputs, or prompt-cache telemetry.
+
+```sh
+npx skills add zevarix/skills --skill context-efficiency --agent codex --copy
+```
+
+Try asking, “Use Context Efficiency to run a read-only audit of this
+repository's agent instructions,” or “Compare our `AGENTS.md` context budget
+between `main` and this branch and check for context displacement.”
+
+[Read the skill](skills/context-efficiency/SKILL.md), its
+[measurement methodology](skills/context-efficiency/references/measurement-methodology.md),
+[progressive disclosure](skills/context-efficiency/references/progressive-disclosure.md),
+[behavioral verification](skills/context-efficiency/references/behavioral-verification.md),
+and [agent compatibility](skills/context-efficiency/references/agent-compatibility.md)
+guides, or run the optional standalone
+[measurement CLI](skills/context-efficiency/scripts/context_efficiency.py).
+
 ## Formal Verification
 
 Check a precise claim about software behavior. Verify which inputs a function
