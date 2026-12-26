@@ -1,6 +1,6 @@
 ---
 name: context-efficiency
-description: Measure, audit, benchmark, compare, and safely optimize agent instruction context (AGENTS.md, CLAUDE.md, GEMINI.md, Copilot/Cursor rules, and SKILL.md collections) using repeatable token budgets and progressive disclosure while preserving required behavior. Use for context-overhead audits, instruction refactoring, and skill-budget comparisons. Do not use for application performance tuning, general or creative writing, routine feature or maintenance work, or unrelated tokenization questions.
+description: Measure, audit, benchmark, compare, and safely optimize agent instruction context overhead (AGENTS.md, CLAUDE.md, GEMINI.md, Copilot/Cursor rules, and SKILL.md collections) using repeatable token budgets and progressive disclosure while preserving required behavior. Do not use for application performance tuning, general or creative writing, routine feature or maintenance work, or unrelated tokenization questions.
 license: MIT
 ---
 
@@ -21,7 +21,7 @@ Choose the narrowest mode that answers the request. All five modes work **with**
 
 | Mode | Mutates files? | Core workflow |
 | --- | --- | --- |
-| **Audit** | No | Discover applicable instruction files within authorized scope, map auto-loaded vs. mandatory startup vs. conditional triggers, and flag oversized entry points, duplicate rules, broken or circular links, and deep chains. Keep simple token counts or quick audits self-contained without loading optimization or verification references. |
+| **Audit** | No | Discover applicable instruction files within authorized scope, map auto-loaded vs. mandatory startup vs. conditional triggers, and flag oversized entry points, duplicate rules, broken or circular links, and deep chains. |
 | **Benchmark** | No | Freeze representative routine and specialist task scenarios (for example with `assets/benchmark-template.json`), bind results to exact Git revisions or content hashes, and record root, startup, task-specific, discovery, and unique corpus metrics separately. |
 | **Optimize** | Only if authorized | Keep universal invariants, safety/approval gates, and concise routing triggers immediately visible; move deep specialist procedures into task-triggered or path-scoped files. Never displace tokens into another mandatory startup doc, truncate invariants, use cryptic shorthand, or add new governance machinery. Re-benchmark and verify before accepting. |
 | **Verify** | No | Prove behavioral preservation after edits with a 6-status requirement traceability matrix, a 10-point blocking-defect check, and fresh-context verification (or a clearly disclosed single-agent fallback). |
@@ -37,8 +37,9 @@ Load supporting files **only when needed for the active mode**; a simple token c
 | [Progressive disclosure](references/progressive-disclosure.md) | Refactoring instructions (`Optimize`) or checking for displacement and fragmentation anti-patterns |
 | [Behavioral verification](references/behavioral-verification.md) | Checking requirement traceability, blocking defects, or fresh-context verification (`Verify`) |
 | [Agent compatibility](references/agent-compatibility.md) | Mapping discovery, precedence, path scoping, or symlinks across Codex, Claude Code, Gemini, Copilot, Cursor, and `SKILL.md` |
-| [Measurement CLI](scripts/context_efficiency.py) | Running optional Python 3.10+ (`tiktoken`) `discover`, `measure`, `compare`, or `audit` commands |
 | [Benchmark template](assets/benchmark-template.json) and [comparison report template](assets/comparison-report.md.in) | Creating repeatable scenario manifests or structured before/after reports |
+
+**Optional CLI (run via command line; do not read source into context):** Invoke [scripts/context_efficiency.py](scripts/context_efficiency.py) with `python3 scripts/context_efficiency.py {discover|measure|compare|audit} <target> [--help]`.
 
 ## Bounded Self-Audit Guardrail
 

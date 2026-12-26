@@ -543,6 +543,57 @@ class MeasurementCorrectnessTests(unittest.TestCase):
         self.assertIn("Illustrative Static Instruction-Token Projections", md_template)
         self.assertIn("do not measure or predict model reasoning tokens", md_template.lower())
 
+    def test_max_depth_strictly_bounds_link_expansion(self) -> None:
+        repo = self.root / "depth_repo"
+        write_text(repo, "AGENTS.md", "# Root\nSee [L1](docs/l1.md).\n")
+        write_text(repo, "docs/l1.md", "# Level 1\nSee [L2](l2.md).\n")
+        write_text(repo, "docs/l2.md", "# Level 2\nSee [L3](l3.md).\n")
+        write_text(repo, "docs/l3.md", "# Level 3\nDeep leaf.\n")
+
+        d0 = ce.run_discover(repo, self.tok, max_depth=0)
+        self.assertEqual({f["path"] for f in d0["files"]}, {"AGENTS.md"})
+        self.assertEqual(d0["summary"]["max_reference_depth"], 0)
+
+        d1 = ce.run_discover(repo, self.tok, max_depth=1)
+        self.assertEqual({f["path"] for f in d1["files"]}, {"AGENTS.md", "docs/l1.md"})
+        self.assertEqual(d1["summary"]["max_reference_depth"], 1)
+
+        d2 = ce.run_discover(repo, self.tok, max_depth=2)
+        self.assertEqual({f["path"] for f in d2["files"]}, {"AGENTS.md", "docs/l1.md", "docs/l2.md"})
+        self.assertEqual(d2["summary"]["max_reference_depth"], 2)
+
+    def test_template_in_file_placeholder_links_skipped(self) -> None:
+        repo = self.root / "tpl_repo"
+        write_text(
+            repo,
+            "skills/sample/SKILL.md",
+            (
+                "---\nname: sample\ndescription: Sample skill.\n---\n"
+                "# Sample\nUse [Template](assets/report.md.in).\n"
+            ),
+        )
+        write_text(
+            repo,
+            "skills/sample/assets/report.md.in",
+            "# {{Title}}\n[Before](screens/before.png) · [Details](docs/placeholder.md)\n",
+        )
+        disc = ce.run_discover(repo, self.tok)
+        self.assertIn("skills/sample/assets/report.md.in", {f["path"] for f in disc["files"]})
+        self.assertEqual(disc["summary"]["missing_links_count"], 0)
+
+        aud = ce.run_audit(repo, self.tok)
+        self.assertFalse(any(f["id"] == "AUD-MISSING-LINKS" for f in aud["findings"]))
+
+    def test_compare_directories_ending_in_json_suffix(self) -> None:
+        dir_a = self.root / "dir_a.json"
+        dir_b = self.root / "dir_b.json"
+        write_text(dir_a, "AGENTS.md", "# A\nOriginal guidance text.\n")
+        write_text(dir_b, "AGENTS.md", "# B\nShort.\n")
+        proc = run_cli("compare", "--baseline", str(dir_a), "--candidate", str(dir_b), "--format", "json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertLess(payload["metrics"]["root_instruction_tokens"]["delta"], 0)
+
 
 class BehavioralCorrectnessTests(unittest.TestCase):
     """Scenario diversity, multi-agent parity, skill activation, displacement, and traceability."""

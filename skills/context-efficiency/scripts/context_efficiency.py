@@ -1184,6 +1184,11 @@ def run_discover(
 
     while queue:
         src, depth = queue.pop(0)
+        if depth >= max_depth:
+            continue
+        if src.lower().endswith(".in"):
+            # Unexpanded template files (e.g., *.md.in) may contain placeholder links.
+            continue
         entry = file_cache[src]
         hrefs = extract_relative_markdown_links(entry["_text"])
         for href in hrefs:
@@ -1229,7 +1234,7 @@ def run_discover(
                         "loading": "explicit_read",
                         "precedence": 5,
                     }
-            if resolved_rel not in visited_links and depth < max_depth:
+            if resolved_rel not in visited_links and depth + 1 < max_depth:
                 visited_links.add(resolved_rel)
                 queue.append((resolved_rel, depth + 1))
 
@@ -3139,7 +3144,12 @@ def cmd_compare(args: argparse.Namespace) -> int:
         # Only load tokenizer if either input is not already a JSON measure report
         b_p = Path(args.baseline).expanduser().resolve()
         c_p = Path(args.candidate).expanduser().resolve()
-        need_tok = not (b_p.suffix.lower() == ".json" and c_p.suffix.lower() == ".json")
+        need_tok = not (
+            b_p.is_file()
+            and c_p.is_file()
+            and b_p.suffix.lower() == ".json"
+            and c_p.suffix.lower() == ".json"
+        )
         tokenizer = load_tokenizer(args.tokenizer, args.encoding) if need_tok else None  # type: ignore[assignment]
         base_report = _load_or_measure_input(args.baseline, tokenizer, label="baseline")
         cand_report = _load_or_measure_input(args.candidate, tokenizer, label="candidate")
