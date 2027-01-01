@@ -30,7 +30,8 @@
   let lastSaved = null, writable = true;
 
   function valid(n) {
-    return Number.isSafeInteger(n.id) && n.id > 0 && Number.isInteger(n.index)
+    return !!n && typeof n === 'object'
+      && Number.isSafeInteger(n.id) && n.id > 0 && Number.isInteger(n.index)
       && shots[n.index]?.sha256 === n.sha256 && typeof n.sha256 === 'string'
       && typeof n.note === 'string' && [n.x, n.y, n.width, n.height].every(Number.isInteger)
       && n.x >= 0 && n.x < n.width && n.y >= 0 && n.y < n.height
@@ -50,9 +51,14 @@
     lastSaved = localStorage.getItem(key);
     if (lastSaved) {
       const saved = JSON.parse(lastSaved);
-      if (!Array.isArray(saved) || !saved.every(valid)) throw Error('Evidence changed');
-      notes = saved;
-      for (const n of notes) nextId = Math.max(nextId, n.id + 1);
+      if (!Array.isArray(saved)) throw Error('Evidence changed');
+      notes = saved.filter(valid);
+      for (const n of saved) {
+        if (n && typeof n === 'object' && Number.isSafeInteger(n.id) && n.id > 0) {
+          nextId = Math.max(nextId, n.id + 1);
+        }
+      }
+      if (notes.length !== saved.length) throw Error('Evidence changed');
     }
     byId('storage').textContent = 'Saved in this browser. Export to keep a copy.';
   } catch {

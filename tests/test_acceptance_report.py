@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 from playwright.sync_api import sync_playwright, expect
@@ -187,7 +188,6 @@ class DeliveryTests(unittest.TestCase):
         import secrets
         import ssl
         from threading import Thread
-        import time
 
         page = report.render(EXAMPLE / "review.md", EXAMPLE / "guides.json",
                              portable_from=EXAMPLE / "review.html").encode()
@@ -265,6 +265,68 @@ class BrowserTests(unittest.TestCase):
     def expect_image(self, image, name):
         expect(image).to_have_attribute("src", (EXAMPLE / name).as_uri())
 
+    def reload_after_storage_commit(self, page, key, timeout_s=3.5):
+        """Wait for Chromium's browser-side StorageService to commit key before reloading.
+
+        On file:// pages, Chromium's RenderDocument reload opens a new StorageArea pipe and
+        calls StorageArea::GetAll; reloading immediately after localStorage.setItem races
+        the previous document's async StorageArea::Put IPC.
+        """
+        expected = page.evaluate("k => localStorage.getItem(k)", key)
+        cdp = page.context.new_cdp_session(page)
+        try:
+            storage_id = {"securityOrigin": "file://", "isLocalStorage": True}
+            deadline = time.monotonic() + timeout_s
+            while True:
+                entries = dict(cdp.send("DOMStorage.getDOMStorageItems",
+                                        {"storageId": storage_id})["entries"])
+                if entries.get(key) == expected:
+                    break
+                if time.monotonic() >= deadline:
+                    self.fail(
+                        f"Timed out waiting for localStorage commit for {key!r}: "
+                        f"expected {expected!r}, browser storage has {entries.get(key)!r}"
+                    )
+                page.wait_for_timeout(10)
+        finally:
+            cdp.detach()
+        page.reload()
+
+    def test_partial_restore_keeps_valid_notes_and_warns(self):
+        with sync_playwright() as pw:
+            channel = os.environ.get("REPORT_BROWSER_CHANNEL")
+            browser = pw.chromium.launch(**({"channel": channel} if channel else {}))
+            page = browser.new_page(viewport={"width": 1280, "height": 820},
+                                    offline=True, device_scale_factor=self.scale)
+            page.set_default_timeout(3500)
+            page.goto(self.gallery.as_uri())
+            key = "acceptance-notes-v1:" + digest(EXAMPLE / "review.md")
+            valid_note = dict(id=12, index=1, x=70, y=40, width=800, height=450,
+                              sha256=digest(EXAMPLE / "after.png"), note="Valid note")
+            stale_note = dict(id=50, index=1, x=10, y=10, width=800, height=450,
+                              sha256="0" * 64, note="Stale evidence")
+            mixed = [valid_note, None, stale_note]
+            raw_mixed = json.dumps(mixed)
+            page.evaluate("([k, data]) => localStorage.setItem(k, data)", [key, raw_mixed])
+            self.reload_after_storage_commit(page, key)
+            expect(page.locator("#rv-all")).to_have_text("All notes (1)")
+            expect(page.locator("#rv-storage")).to_contain_text("Local save unavailable")
+            page.locator("a.image").last.click()
+            img = page.locator("#rv-image")
+            expect(img).to_be_visible()
+            img.focus()
+            img.press("Enter")
+            page.locator("#rv-text").fill("Follow-up note")
+            page.locator("#rv-done").click()
+            page.locator("#rv-close").click()
+            # Read-only mode must preserve the raw stored value rather than overwriting it.
+            self.assertEqual(page.evaluate("k => localStorage.getItem(k)", key), raw_mixed)
+            page.locator(".review .export").click()
+            payload = json.loads(page.locator("#rv-output textarea").input_value())
+            self.assertEqual([n["id"] for n in payload["notes"]], [12, 51])
+            self.assertEqual([n["note"] for n in payload["notes"]], ["Valid note", "Follow-up note"])
+            browser.close()
+
     def test_return_complete_json_when_download_or_clipboard_is_blocked(self):
         with sync_playwright() as pw:
             channel = os.environ.get("REPORT_BROWSER_CHANNEL")
@@ -278,12 +340,12 @@ class BrowserTests(unittest.TestCase):
                           boxWidth=22, boxHeight=13, note="Yes — café ✓\n日本語",
                           sha256=digest(EXAMPLE / "after.png"))]
             page.evaluate("([k, data]) => localStorage.setItem(k, data)", [key, json.dumps(saved)])
-            page.reload()
+            self.reload_after_storage_commit(page, key)
             page.locator("a.image").last.click()
             page.locator('.pin[data-number="4"]').click()
             page.locator("#rv-text").press("Control+Alt+ArrowRight")
             saved[0]["boxWidth"] += 1
-            page.reload()
+            self.reload_after_storage_commit(page, key)
             page.locator(".review .export").click()
             copy = page.get_by_role("button", name="Copy JSON", exact=True)
             download = page.get_by_role("button", name="Download JSON", exact=True)
@@ -329,7 +391,7 @@ class BrowserTests(unittest.TestCase):
                 self.assertEqual(selected, raw)
                 self.assertEqual(json.loads(selected), payload)
             page.keyboard.press("Escape")
-            page.reload()
+            self.reload_after_storage_commit(page, key)
             self.assertEqual(page.evaluate("k => JSON.parse(localStorage.getItem(k))", key), saved)
 
             # A late clipboard result belongs to the export that started it.
@@ -377,7 +439,7 @@ class BrowserTests(unittest.TestCase):
                                note="Other pin", sha256=box["sha256"])
                     page.evaluate("([key, data]) => localStorage.setItem(key, data)",
                                   [key, json.dumps([box, pin])])
-                    page.reload()
+                    self.reload_after_storage_commit(page, key)
                     page.locator("a.image").last.click()
                     page.locator('.pin[data-number="7"]').click()
                     editor = page.locator("#rv-text")
@@ -427,7 +489,7 @@ class BrowserTests(unittest.TestCase):
                     box.update(x=1, boxWidth=340, boxHeight=241)
                     expect(editor).to_be_focused()
                     check()
-                    page.reload()
+                    self.reload_after_storage_commit(page, key)
                     page.locator(".review .export").click()
                     with page.expect_download() as event:
                         page.locator("#rv-download").click()
@@ -452,9 +514,10 @@ class BrowserTests(unittest.TestCase):
             # A pre-guide review used the same report digest and screenshot index.
             saved = [dict(id=41, index=1, x=70, y=40, width=800, height=450,
                           sha256=digest(EXAMPLE / "after.png"), note="Earlier note")]
+            key = "acceptance-notes-v1:" + digest(EXAMPLE / "review.md")
             page.evaluate("(entry) => localStorage.setItem(entry[0], entry[1])",
-                          ["acceptance-notes-v1:" + digest(EXAMPLE / "review.md"), json.dumps(saved)])
-            page.reload()
+                          [key, json.dumps(saved)])
+            self.reload_after_storage_commit(page, key)
             expect(page.locator("#rv-all")).to_have_text("All notes (1)")
             thumbnails = page.locator("a.image")
             expect(thumbnails.last.locator("span")).to_have_attribute("data-number", "2")
@@ -550,7 +613,7 @@ class BrowserTests(unittest.TestCase):
             page.mouse.up()
             editor.fill("Reverse across guide")
             editor.press("Control+Enter")
-            page.reload()
+            self.reload_after_storage_commit(page, key)
             expect(page.locator("#rv-all")).to_have_text("All notes (3)")
             page.locator("#rv-all").click()
             page.locator("#rv-index .entry").nth(1).click()
@@ -637,7 +700,7 @@ class BrowserTests(unittest.TestCase):
             img.press("Enter")
             page.locator("#rv-text").press("Alt+ArrowRight")
             note("Keyboard point")
-            page.reload()
+            self.reload_after_storage_commit(page, "acceptance-notes-v1:" + digest(EXAMPLE / "review.md"))
             expect(page.locator("#rv-all")).to_have_text("All notes (3)")
             page.locator(".review .export").click()
             with page.expect_download() as event:
