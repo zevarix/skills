@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-Xf9oPEVVJ6fRRmzxyxjEOjf3urpEAaLOsnq0vnbkVBk='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-vF/ItXwpVEQeZMBc0m45fkApDgR5v6YZ0HFd2lkigL0='; base-uri 'none'; form-action 'none'">
 <title>Demo Tasks · Worked example</title>
 <style>:root {
   color-scheme: light dark;
@@ -392,7 +392,8 @@ footer button { width: 100%; margin-top: .6rem }
   let lastSaved = null, writable = true;
 
   function valid(n) {
-    return Number.isSafeInteger(n.id) && n.id > 0 && Number.isInteger(n.index)
+    return !!n && typeof n === 'object'
+      && Number.isSafeInteger(n.id) && n.id > 0 && Number.isInteger(n.index)
       && shots[n.index]?.sha256 === n.sha256 && typeof n.sha256 === 'string'
       && typeof n.note === 'string' && [n.x, n.y, n.width, n.height].every(Number.isInteger)
       && n.x >= 0 && n.x < n.width && n.y >= 0 && n.y < n.height
@@ -412,9 +413,14 @@ footer button { width: 100%; margin-top: .6rem }
     lastSaved = localStorage.getItem(key);
     if (lastSaved) {
       const saved = JSON.parse(lastSaved);
-      if (!Array.isArray(saved) || !saved.every(valid)) throw Error('Evidence changed');
-      notes = saved;
-      for (const n of notes) nextId = Math.max(nextId, n.id + 1);
+      if (!Array.isArray(saved)) throw Error('Evidence changed');
+      notes = saved.filter(valid);
+      for (const n of saved) {
+        if (n && typeof n === 'object' && Number.isSafeInteger(n.id) && n.id > 0) {
+          nextId = Math.max(nextId, n.id + 1);
+        }
+      }
+      if (notes.length !== saved.length) throw Error('Evidence changed');
     }
     byId('storage').textContent = 'Saved in this browser. Export to keep a copy.';
   } catch {
